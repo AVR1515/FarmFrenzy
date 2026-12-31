@@ -104,7 +104,7 @@ function albumScreen(c: C, t: number) {
   void t;
 }
 function playScreen(c: C, t: number) {
-  const L = app.level!;
+  const L = app.level; if (!L) { go('map'); return; }
   renderLevel(c, L, t, { pause: () => { L.paused = true; }, next: () => start(Math.min(LEVELS.length, L.def.id + 1)), retry: () => restart(L), map: () => go('map') });
   if (L.paused && L.state === 'play') pauseMenu(c, L, { resume: () => { L.paused = false; }, retry: () => restart(L), map: () => go('map') });
 }
@@ -116,11 +116,16 @@ function frame(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; app.t += dt; app.fade = Math.max(0, app.fade - dt * 3);
   const v = view(); const c = ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1f3a1d'; c.fillRect(0, 0, canvas.width, canvas.height);
   c.setTransform(v.s, 0, 0, v.s, v.ox, v.oy); c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); resetHits();
+  if (innerHeight > innerWidth && innerWidth < 900 && app.level && app.level.state === 'play') app.level.paused = true;
   if (app.level && app.scr === 'play') { const n = app.level.speed; for (let i = 0; i < n; i++) app.level.update(dt); }
   if (app.scr === 'title') titleScreen(c, app.t); else if (app.scr === 'map') mapScreen(c, app.t, dt); else if (app.scr === 'ach') achScreen(c); else if (app.scr === 'album') albumScreen(c, app.t); else playScreen(c, app.t);
-  drawToasts(c, dt); if (app.fade > 0) { c.fillStyle = `rgba(0,0,0,${app.fade * 0.6})`; c.fillRect(0, 0, W, H); }
+  drawToasts(c, dt, app.scr === 'title' ? 300 : 92); if (app.fade > 0) { c.fillStyle = `rgba(0,0,0,${app.fade * 0.6})`; c.fillRect(0, 0, W, H); }
   c.restore(); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 void [rr, hits];
-if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('✨ Nueva versión instalada. Recarga para verla'); });
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}

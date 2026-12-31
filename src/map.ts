@@ -34,7 +34,7 @@ function buildRegion(e: number) {
   const back: PropKind[][] = [['windmill', 'house', 'tree', 'haystack'], ['house', 'haystack', 'tree', 'pumpkin'], ['cabin', 'tree', 'snowman', 'tree'], ['lighthouse', 'house', 'tree', 'boat']];
   const front: PropKind[][] = [['tree', 'haystack', 'tree', 'sign'], ['pumpkin', 'tree', 'haystack', 'tree'], ['snowman', 'tree', 'cabin', 'tree'], ['umbrella', 'tree', 'boat', 'tree']];
   const items: [PropKind, number, number, number][] = [];
-  for (let k = 0; k < 7; k++) items.push([back[e][k % 4], 90 + k * 140 + r() * 40, 205 + r() * 30, 0.7 + r() * 0.15]);
+  for (let k = 0; k < 6; k++) items.push([back[e][k % 4], 340 + k * 125 + r() * 30, 205 + r() * 30, 0.7 + r() * 0.15]);
   for (let k = 0; k < 8; k++) items.push([front[e][k % 4], 60 + k * 125 + r() * 50, 610 + r() * 70, 0.9 + r() * 0.25]);
   items.sort((a, b) => a[2] - b[2]);
   for (const [k, x, y, s] of items) { const hh = nodePos(0); void hh; drawProp(c, k, x, y, s, e, r); }
@@ -83,9 +83,9 @@ export function drawMap(c: C, t: number, dt: number, act: { back: () => void; ac
   // navegación inferior
   const centerEp = Math.min(3, Math.floor((cx + W / 2) / REG));
   wood(c, 190, 642, 900, 68, 16);
-  for (let e = 0; e < 4; e++) { const bx = 262 + e * 190, on = e === centerEp; button(c, EPISODES[e], bx, 650, 176, 46, () => { cam.tgt = clamp(e * REG, 0, WORLD - W); cam.v = 0; }, { color: on ? 'gold' : 'wood', size: 16 }); }
-  icoBtn(c, 150, 676, 24, () => { cam.tgt = clamp(cx - 640, 0, WORLD - W); }, g => { g.strokeStyle = '#6a3a10'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(5, -10); g.lineTo(-6, 0); g.lineTo(5, 10); g.stroke(); });
-  icoBtn(c, 1130, 676, 24, () => { cam.tgt = clamp(cx + 640, 0, WORLD - W); }, g => { g.strokeStyle = '#6a3a10'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(-5, -10); g.lineTo(6, 0); g.lineTo(-5, 10); g.stroke(); });
+  for (let e = 0; e < 4; e++) { const bx = 262 + e * 190 - 0, on = e === centerEp; button(c, EPISODES[e], bx, 650, 176, 46, () => { cam.tgt = clamp(e * REG, 0, WORLD - W); cam.v = 0; }, { color: on ? 'gold' : 'wood', size: 16 }); }
+  icoBtn(c, 226, 674, 24, () => { cam.tgt = clamp(cx - 640, 0, WORLD - W); }, g => { g.strokeStyle = '#6a3a10'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(5, -10); g.lineTo(-6, 0); g.lineTo(5, 10); g.stroke(); });
+  icoBtn(c, 1052, 674, 24, () => { cam.tgt = clamp(cx + 640, 0, WORLD - W); }, g => { g.strokeStyle = '#6a3a10'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(-5, -10); g.lineTo(6, 0); g.lineTo(-5, 10); g.stroke(); });
   const unl = save.unlocked >= 6; button(c, unl ? '∞ Infinito' : '∞ Nivel 6', 20, 648, 150, 56, act.endless, { color: unl ? 'gold' : 'wood', size: 18, sub: unl ? `Récord ${save.stats.bestEndless || 0}` : undefined });
   // minimapa
   c.fillStyle = 'rgba(0,0,0,.4)'; rr(c, 400, 84, 480, 14, 7); c.fill(); c.fillStyle = '#ffd23f'; rr(c, 400 + (cx / WORLD) * 480, 84, (W / WORLD) * 480, 14, 7); c.fill();

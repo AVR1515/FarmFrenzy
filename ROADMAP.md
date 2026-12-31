@@ -3,6 +3,20 @@
 Juego de gestión de granja en tiempo real, jugable como PWA en iPad (A16), iPhone 16 Pro y laptop Windows.
 **Nombre, personajes, arte, sonidos y niveles son 100% originales.** Solo se replica el *género* y sus funciones (mecánica de juego), no el contenido del juego de referencia.
 
+## Estado actual (resumen)
+
+| Fase | Estado |
+|---|---|
+| 0 Fundamentos / PWA instalable | Hecho (manifest, iconos, service worker con precarga offline, workflow de GitHub Pages) |
+| 1 Motor | Hecho |
+| 2 Mecánicas núcleo | Hecho (pasto/agua, almacén, camión, compras) |
+| 3 Contenido | Hecho (4 animales, 3 fábricas, colmena, lobo/oso, perro/gato, eventos) |
+| 4 Meta-juego | Hecho (mapa ancho deslizable, mejoras, logros, álbum de stickers, bono diario, Modo infinito, exportar/importar) |
+| 5 Arte, UI y audio | Hecho en estilo propio vectorial (música por estación y voces de animales) |
+| 6 PWA multiplataforma | Hecho salvo pantallas de arranque (splash) de iOS y pruebas en dispositivos reales |
+| 7 Contenido a escala | 20 niveles / 4 episodios. Pendiente: balance con pruebas reales y localización ES/EN |
+| 8 Pulido | Revisión visual completa hecha. Pendiente: QA en dispositivos reales |
+
 ## 1. Investigación: cómo funciona el género (saga Farm Frenzy, Melesta/Alawar, 2007+)
 
 Fuentes: [Wikipedia](https://en.wikipedia.org/wiki/Farm_Frenzy), [Steam](https://store.steampowered.com/app/38120/), [Big Fish](https://bigfishgames.com/us/en/games/2241/farm-frenzy), [MobyGames](https://www.mobygames.com/game/44820?s=platform), [PocketGamer](https://www.pocketgamer.com/articles/037306/r/).

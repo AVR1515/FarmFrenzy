@@ -1,5 +1,5 @@
-const CACHE = 'granjita-v2';
-const CORE = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'granjita-v3';
+const CORE = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'].concat(/*PRECACHE*/[]);
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });

@@ -117,16 +117,17 @@ function result(c: C, L: Level, A: { next: () => void; retry: () => void; map: (
   dim(c, 0.6); paper(c, 400, 150, 480, 420); const win = L.state === 'win';
   text(c, win ? '¡Nivel completado!' : 'Nivel fallido', 640, 215, 40, win ? '#3a7a1a' : '#a83a1a', 'center', null);
   if (win) { const stk = STICKERS.find(s => s.level === L.def.id); medalFn(c, L.newSticker ? 560 : 640, 320, L.medal, 48);
-    if (L.newSticker && stk) { drawSticker(c, stk, 730, 310, 46); text(c, '¡Nuevo sticker!', 730, 385, 18, '#c0390f', 'center', null); } text(c, `Tiempo ${fmtTime(L.t)}`, 640, 400, 26, '#5a3a1a', 'center', null); text(c, ['', 'Bronce', 'Plata', '¡Oro!'][L.medal], 640, 435, 24, '#8a5a1a', 'center', null);
+    if (L.newSticker && stk) { drawSticker(c, stk, 730, 310, 46); text(c, '¡Nuevo sticker!', 730, 388, 18, '#c0390f', 'center', null); } text(c, `Tiempo ${fmtTime(L.t)}`, 640, 428, 26, '#5a3a1a', 'center', null); text(c, ['', 'Bronce', 'Plata', '¡Oro!'][L.medal], 640, 456, 24, '#8a5a1a', 'center', null);
     button(c, 'Siguiente nivel', 430, 470, 230, 60, A.next, { color: 'green', size: 22, disabled: L.def.id >= LEVELS.length || !!L.def.endless }); }
   else { text(c, L.loseReason || '¡Inténtalo otra vez!', 640, 330, 24, '#5a3a1a', 'center', null); button(c, 'Reintentar', 430, 470, 230, 60, A.retry, { color: 'green' }); }
-  button(c, win ? 'Repetir' : 'Mapa', 680, 470, 170, 28, win ? A.retry : A.map, { color: 'gold', size: 16 }); if (win) button(c, 'Mapa', 680, 510, 170, 28, A.map, { color: 'wood', size: 16 });
+  button(c, win ? 'Repetir' : 'Mapa', 680, 470, 170, win ? 28 : 60, win ? A.retry : A.map, { color: win ? 'gold' : 'wood', size: win ? 16 : 22 }); if (win) button(c, 'Mapa', 680, 510, 170, 28, A.map, { color: 'wood', size: 16 });
 }
 export function pauseMenu(c: C, L: Level, A: { resume: () => void; retry: () => void; map: () => void }) {
-  dim(c, 0.6); paper(c, 440, 130, 400, 470); text(c, 'Pausa', 640, 205, 44, '#7a3f10', 'center', null);
+  dim(c, 0.6); paper(c, 440, 130, 400, 400); text(c, 'Pausa', 640, 205, 44, '#7a3f10', 'center', null);
   button(c, 'Continuar', 490, 235, 300, 58, A.resume, { color: 'green' }); button(c, 'Reiniciar', 490, 305, 300, 58, A.retry, { color: 'gold' }); button(c, 'Mapa de niveles', 490, 375, 300, 58, A.map, { color: 'wood', size: 22 });
   button(c, `Sonido: ${save.sound ? 'Sí' : 'No'}`, 490, 445, 145, 50, () => audio.toggleSound(), { color: 'wood', size: 18 }); button(c, `Música: ${save.music ? 'Sí' : 'No'}`, 645, 445, 145, 50, () => audio.toggleMusic(), { color: 'wood', size: 18 });
   void L;
 }
-export function goalLines(d: LevelDef) { const o: string[] = []; if (d.goals.coins !== undefined) o.push(`Reunir ${d.goals.coins} monedas`); for (const k of Object.keys(d.goals.items || {}) as Prod[]) o.push(`Vender ${d.goals.items![k]} ${PRODUCTS[k].name.toLowerCase()}`); return o; }
+const PLURAL: Record<Prod, string> = { egg: 'huevos', milk: 'botellas de leche', wool: 'ovillos de lana', cake: 'pasteles', cheese: 'quesos', cloth: 'rollos de tela', truffle: 'trufas', honey: 'frascos de miel' };
+export function goalLines(d: LevelDef) { const o: string[] = []; if (d.goals.coins !== undefined) o.push(`Reunir ${d.goals.coins} monedas`); for (const k of Object.keys(d.goals.items || {}) as Prod[]) o.push(`Vender ${d.goals.items![k]} ${PLURAL[k]}`); return o; }
 void rr; void H;

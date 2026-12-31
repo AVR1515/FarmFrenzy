@@ -43,7 +43,7 @@ export function coin(c: C, x: number, y: number, r = 12) {
 }
 export function medal(c: C, x: number, y: number, m: number, r = 20) {
   const col = [['#aaa', '#777'], ['#e0a070', '#a8683a'], ['#eef0f4', '#a9b0bc'], ['#ffe27a', '#e0a21a']][m];
-  c.fillStyle = m ? '#c9402e' : '#888'; c.beginPath(); c.moveTo(x - r * 0.6, y - r * 1.3); c.lineTo(x - r * 0.1, y); c.lineTo(x - r * 1.0, y); c.closePath(); c.fill(); c.beginPath(); c.moveTo(x + r * 0.6, y - r * 1.3); c.lineTo(x + r * 0.1, y); c.lineTo(x + r * 1.0, y); c.closePath(); c.fill();
+  c.fillStyle = m ? '#c9402e' : '#888'; c.beginPath(); c.moveTo(x - r * 0.95, y - r * 1.55); c.lineTo(x - r * 0.45, y - r * 1.55); c.lineTo(x + r * 0.2, y - r * 0.3); c.lineTo(x - r * 0.3, y - r * 0.3); c.closePath(); c.fill(); c.fillStyle = m ? '#a8301f' : '#6a6a6a'; c.beginPath(); c.moveTo(x + r * 0.95, y - r * 1.55); c.lineTo(x + r * 0.45, y - r * 1.55); c.lineTo(x - r * 0.2, y - r * 0.3); c.lineTo(x + r * 0.3, y - r * 0.3); c.closePath(); c.fill();
   const g = c.createRadialGradient(x - r * 0.3, y - r * 0.3, 1, x, y, r); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
   c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 2; c.stroke();
   if (m) { c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * 0.28 : r * 0.62; c.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } c.closePath(); c.fill(); }
@@ -57,8 +57,8 @@ export function chip(c: C, p: Prod, have: number, need: number, x: number, y: nu
   if (compact) { drawProduct(c, p, x + 29, y + 14, 0.62); text(c, `${Math.min(have, need)}/${need}`, x + 29, y + 38, 13, done ? '#d8ffd0' : '#fff', 'center', 'rgba(0,0,0,.6)'); return; }
   drawProduct(c, p, x + 22, y + 22, 0.95); text(c, `${Math.min(have, need)}/${need}`, x + 40, y + 29, 19, done ? '#d8ffd0' : '#fff', 'left', 'rgba(0,0,0,.6)');
 }
-export function drawToasts(c: C, dt: number) {
+export function drawToasts(c: C, dt: number, y0 = 92) {
   for (let i = toasts.length - 1; i >= 0; i--) { const t = toasts[i]; t.t += dt; if (t.t > 3.2) { toasts.splice(i, 1); continue; } }
-  toasts.forEach((t, i) => { const a = Math.min(1, t.t * 4, (3.2 - t.t) * 3), y = 548 - i * 54 + (1 - a) * 20; c.globalAlpha = a; wood(c, W / 2 - 170, y, 340, 44, 14); text(c, t.s, W / 2, y + 30, 22, '#fff6d0', 'center'); c.globalAlpha = 1; });
+  toasts.slice(0, 3).forEach((t, i) => { const a = Math.min(1, t.t * 4, (3.2 - t.t) * 3), y = y0 + i * 44, x = W - 320 + (1 - a) * 40; c.globalAlpha = a; wood(c, x, y, 300, 36, 12); text(c, t.s.length > 27 ? t.s.slice(0, 26) + '…' : t.s, x + 150, y + 25, 17, '#fff6d0', 'center'); c.globalAlpha = 1; });
 }
 export function dim(c: C, a = 0.55) { c.fillStyle = `rgba(10,25,10,${a})`; c.fillRect(0, 0, W, H); hits.push({ x: 0, y: 0, w: W, h: H, fn: () => {} }); }

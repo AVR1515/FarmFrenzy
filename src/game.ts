@@ -194,6 +194,7 @@ export class Level {
     const cfg = ANIMALS[a.kind]; a.t += dt; a.hunger -= dt / cfg.hungerT;
     if (a.hunger <= 0) { a.hunger = 0; a.dying += dt; if (a.dying > cfg.dieT) { this.kill(a); return; } } else a.dying = 0;
     if (a.hunger > 0.3) { a.prodT += dt; if (a.prodT >= cfg.interval) { a.prodT = 0; this.spawnItem(cfg.product, a.x + a.dir * 16, a.y + 8); this.voice(a.kind); } }
+    if (a.st !== 'eat') for (const o of this.animals) { if (o === a) continue; const ddx = a.x - o.x, ddy = (a.y - o.y) * 1.7, dd = Math.hypot(ddx, ddy); if (dd < 50 && dd > 0.1) { a.x = clamp(a.x + ddx / dd * 24 * dt, ROAM.x0, ROAM.x1); a.y = clamp(a.y + ddy / dd * 12 * dt, ROAM.y0, ROAM.y1); } }
     if (a.st === 'eat') { a.eatT -= dt; if (a.eatT <= 0) { if (a.toGrass) { this.tufts = this.tufts.filter(g => g !== a.toGrass); a.hunger = Math.min(1, a.hunger + cfg.gain); this.burst(a.x + a.dir * 20, a.y - 6, '#7ad45a', 5, 40, 60, 2); } a.toGrass = null; a.st = 'idle'; a.wait = rand(0.3, 1.2); } return; }
     if (a.st === 'idle') { a.wait -= dt; if (a.wait <= 0) { if (a.hunger < 0.7) { const g = this.nearestTuft(a); if (g) { g.claimed = true; a.toGrass = g; a.tx = g.x; a.ty = g.y; a.st = 'walk'; return; } }
       const p = randPoint(); a.tx = p.x; a.ty = p.y; a.st = 'walk'; } return; }
