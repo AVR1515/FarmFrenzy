@@ -1,5 +1,5 @@
-export type Prod = 'egg' | 'milk' | 'wool' | 'cake' | 'cheese' | 'cloth';
-export type AnimalKind = 'hen' | 'cow' | 'sheep';
+export type Prod = 'egg' | 'milk' | 'wool' | 'cake' | 'cheese' | 'cloth' | 'truffle' | 'honey';
+export type AnimalKind = 'hen' | 'cow' | 'sheep' | 'pig';
 export type FacKind = 'bakery' | 'dairy' | 'loom';
 export type PredKind = 'wolf' | 'bear';
 export type UpKey = 'well' | 'warehouse' | 'truck' | FacKind;
@@ -8,18 +8,20 @@ export const PRODUCTS: Record<Prod, { name: string; price: number; size: number 
   egg: { name: 'Huevo', price: 10, size: 1 }, milk: { name: 'Leche', price: 30, size: 2 },
   wool: { name: 'Lana', price: 50, size: 3 }, cake: { name: 'Pastel', price: 35, size: 2 },
   cheese: { name: 'Queso', price: 85, size: 3 }, cloth: { name: 'Tela', price: 140, size: 4 },
+  truffle: { name: 'Trufa', price: 90, size: 3 }, honey: { name: 'Miel', price: 45, size: 2 },
 };
 export const ANIMALS: Record<AnimalKind, { name: string; cost: number; product: Prod; interval: number; hungerT: number; gain: number; dieT: number; speed: number }> = {
   hen: { name: 'Gallina', cost: 100, product: 'egg', interval: 13, hungerT: 26, gain: 0.5, dieT: 16, speed: 52 },
   cow: { name: 'Vaca', cost: 250, product: 'milk', interval: 20, hungerT: 38, gain: 0.45, dieT: 18, speed: 36 },
   sheep: { name: 'Oveja', cost: 400, product: 'wool', interval: 24, hungerT: 34, gain: 0.42, dieT: 18, speed: 40 },
+  pig: { name: 'Cerdo', cost: 600, product: 'truffle', interval: 28, hungerT: 36, gain: 0.4, dieT: 18, speed: 38 },
 };
 export const FACTORIES: Record<FacKind, { name: string; input: Prod; output: Prod; x: number; y: number }> = {
   bakery: { name: 'Panadería', input: 'egg', output: 'cake', x: 1168, y: 235 },
   dairy: { name: 'Quesería', input: 'milk', output: 'cheese', x: 1168, y: 375 },
   loom: { name: 'Telar', input: 'wool', output: 'cloth', x: 1168, y: 515 },
 };
-export const POS = { well: { x: 640, y: 175 }, warehouse: { x: 150, y: 640 }, park: { x: 1085, y: 655 } };
+export const POS = { well: { x: 640, y: 175 }, warehouse: { x: 150, y: 640 }, park: { x: 1085, y: 655 }, hive: { x: 930, y: 150 } };
 export const PRED = { wolf: { name: 'Lobo', speed: 100, need: 3, reward: 60 }, bear: { name: 'Oso', speed: 72, need: 6, reward: 140 } };
 export const PET_COST = { dog: 150, cat: 150 };
 
@@ -37,7 +39,7 @@ export interface LevelDef {
   id: number; episode: number; name: string; theme: number; startCoins: number;
   start: Partial<Record<AnimalKind, number>>; animals: AnimalKind[]; factories: FacKind[];
   preds: PredKind[]; predStart: number; predEvery: number; pets: ('dog' | 'cat')[];
-  goals: { coins?: number; items?: Partial<Record<Prod, number>> }; medals: [number, number, number]; hint?: string;
+  goals: { coins?: number; items?: Partial<Record<Prod, number>> }; medals: [number, number, number]; hint?: string; hive?: boolean; endless?: boolean;
 }
 const L = (id: number, name: string, theme: number, startCoins: number, start: LevelDef['start'], animals: AnimalKind[],
   factories: FacKind[], preds: PredKind[], pets: ('dog' | 'cat')[], goals: LevelDef['goals'], medals: [number, number, number], hint?: string): LevelDef =>
@@ -60,6 +62,13 @@ export const LEVELS: LevelDef[] = [
   L(14, 'Granja millonaria', 2, 600, { hen: 4, cow: 3, sheep: 3 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 7000 }, [450, 580, 750]),
   L(15, 'Campeón del valle', 2, 700, { hen: 5, cow: 3, sheep: 3 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 8000, items: { cake: 20, cheese: 20, cloth: 15 } }, [520, 660, 850]),
 ];
+
+LEVELS.forEach(l => { if (l.id >= 7) l.hive = true; if (l.id >= 12) { l.animals = [...l.animals, 'pig']; l.start = { ...l.start, pig: 1 }; } });
+LEVELS[8].goals.items!.honey = 6; LEVELS[12].goals.items!.truffle = 6; LEVELS[14].goals.items!.honey = 10;
+LEVELS[11].hint = 'Nuevo: el cerdo produce trufas. La colmena produce miel sola.'; LEVELS[6].hint = 'Nuevo: la colmena produce miel sola. ¡Recógela!';
+export const makeEndless = (): LevelDef => ({ id: 99, episode: 0, name: 'Modo infinito', theme: Math.floor(Math.random() * 3), startCoins: 600, start: { hen: 3, cow: 1 },
+  animals: ['hen', 'cow', 'sheep', 'pig'], factories: ['bakery', 'dairy', 'loom'], preds: ['wolf', 'bear'], predStart: 40, predEvery: 50, pets: ['dog', 'cat'],
+  goals: {}, medals: [1e9, 1e9, 1e9], hive: true, endless: true, hint: 'Sobrevive todo lo que puedas y gana la mayor cantidad de monedas.' });
 
 export interface Ach { id: string; name: string; desc: string; test: (s: Record<string, number>, medalsGold: number, won: number) => boolean }
 export const ACHS: Ach[] = [

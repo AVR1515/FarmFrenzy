@@ -73,6 +73,35 @@ export function drawSheep(c: C, x: number, y: number, o: AO) {
   c.restore();
 }
 
+export function drawPig(c: C, x: number, y: number, o: AO) {
+  base(c, x, y, o.dir); shadow(c, 0, 3, 42, 10);
+  const ph = o.t * 9, bob = o.walk ? Math.abs(Math.sin(ph)) * 1.6 : 0, eat = o.eat ? Math.sin(o.t * 5) * 0.5 + 0.5 : 0;
+  c.strokeStyle = '#e48b9a'; c.lineWidth = 9;
+  for (const [lx, off] of [[-26, Math.PI], [-12, 0], [14, Math.PI], [28, 0]] as [number, number][]) { const a = o.walk ? Math.sin(ph + off) * 6 : 0; c.beginPath(); c.moveTo(lx, -22 - bob); c.lineTo(lx + a, -4); c.stroke(); c.strokeStyle = '#5a3a3a'; c.beginPath(); c.moveTo(lx + a, -4); c.lineTo(lx + a, 0); c.stroke(); c.strokeStyle = '#e48b9a'; }
+  c.strokeStyle = '#f09aa8'; c.lineWidth = 3; c.beginPath(); c.arc(-42, -42 - bob, 6, 0.5, 5); c.stroke();
+  c.fillStyle = lg(c, 0, -60, 0, -16, [[0, '#ffd0d6'], [0.6, '#fba9b6'], [1, '#e98799']]); ell(c, 0, -36 - bob, 42, 26); c.fill();
+  const hx = 42 + eat * 6, hy = -36 - bob + eat * 14;
+  c.fillStyle = '#f08fa0'; c.beginPath(); c.moveTo(hx - 12, hy - 12); c.lineTo(hx - 6, hy - 28); c.lineTo(hx + 4, hy - 14); c.fill();
+  c.fillStyle = rg(c, hx - 3, hy - 4, 2, 20, [[0, '#ffd0d6'], [1, '#f08fa0']]); c.beginPath(); c.arc(hx, hy, 19, 0, TAU); c.fill();
+  c.fillStyle = '#f7a2b2'; ell(c, hx + 16, hy + 4, 10, 8); c.fill(); c.fillStyle = '#9a4a5a'; c.beginPath(); c.arc(hx + 14, hy + 4, 1.8, 0, TAU); c.arc(hx + 20, hy + 4, 1.8, 0, TAU); c.fill();
+  c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(hx + 6, hy - 6, 2.4, 0, TAU); c.fill();
+  c.restore();
+}
+export function drawHive(c: C, x: number, y: number, t: number) {
+  c.save(); c.translate(x, y); shadow(c, 6, 66, 40, 10);
+  c.fillStyle = '#6b4423'; rr(c, -22, 40, 8, 26, 2); c.fill(); rr(c, 14, 40, 8, 26, 2); c.fill();
+  for (let i = 0; i < 3; i++) { const yy = 38 - i * 24; c.fillStyle = lg(c, -34, 0, 34, 0, [[0, '#d99a2a'], [0.5, '#ffd34d'], [1, '#c98a1c']]); rr(c, -34 + i * 2, yy, 68 - i * 4, 22, 6); c.fill(); c.strokeStyle = '#8a5a08'; c.lineWidth = 2; c.stroke(); }
+  c.fillStyle = '#3a2a1a'; ell(c, 0, 50, 8, 5); c.fill(); c.fillStyle = '#b8402f'; c.beginPath(); c.moveTo(-40, -12); c.lineTo(0, -34); c.lineTo(40, -12); c.closePath(); c.fill();
+  for (let i = 0; i < 3; i++) { const a = t * 3 + i * 2.1, bx = Math.cos(a) * 36, by = 10 + Math.sin(a * 1.3) * 22; c.fillStyle = '#ffd34d'; ell(c, bx, by, 4.5, 3.2); c.fill(); c.fillStyle = '#222'; c.fillRect(bx - 1, by - 3, 2, 6); c.fillStyle = 'rgba(255,255,255,.7)'; ell(c, bx - 1, by - 4, 3, 2); c.fill(); }
+  c.restore();
+}
+export function drawCrate(c: C, x: number, y: number, t: number, age: number) {
+  const bob = Math.sin(t * 4) * 4; c.save(); c.translate(x, y + bob); shadow(c, 0, 18 - bob, 22, 6, 0.25);
+  c.fillStyle = lg(c, 0, -22, 0, 14, [[0, '#ff9ab0'], [1, '#d9486a']]); rr(c, -20, -14, 40, 30, 5); c.fill(); c.strokeStyle = '#8a2040'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = '#ffe27a'; c.fillRect(-4, -14, 8, 30); c.fillRect(-20, -2, 40, 7); c.beginPath(); c.arc(-7, -19, 7, 0, TAU); c.arc(7, -19, 7, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 3; c.beginPath(); c.arc(0, -4, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, 1 - age / 14)); c.stroke(); c.restore();
+}
+
 // ---------- Depredadores y mascotas ----------
 export function drawPred(c: C, kind: PredKind, x: number, y: number, o: AO) {
   base(c, x, y, o.dir); const wolf = kind === 'wolf'; const k = wolf ? 1 : 1.3;
@@ -148,6 +177,9 @@ export function drawProduct(c: C, k: Prod, x: number, y: number, s = 1) {
     c.fillStyle = '#d4202c'; c.beginPath(); c.arc(0, -11, 3.5, 0, TAU); c.fill(); }
   if (k === 'cheese') { c.fillStyle = lg(c, -12, -8, 12, 10, [[0, '#ffe27a'], [1, '#e8b53a']]); c.beginPath(); c.moveTo(-13, 8); c.lineTo(-13, -2); c.lineTo(13, -10); c.lineTo(13, 8); c.closePath(); c.fill();
     c.strokeStyle = '#b98a1c'; c.lineWidth = 1.4; c.stroke(); c.fillStyle = '#d9a42a'; c.beginPath(); c.arc(-4, 3, 2.6, 0, TAU); c.arc(5, -2, 2, 0, TAU); c.arc(6, 5, 1.8, 0, TAU); c.fill(); }
+  if (k === 'truffle') { c.fillStyle = rg(c, -3, -4, 1, 14, [[0, '#7a5a48'], [1, '#2e1f18']]); c.beginPath(); c.moveTo(-11, 5); c.quadraticCurveTo(-14, -8, -2, -11); c.quadraticCurveTo(12, -12, 12, 2); c.quadraticCurveTo(8, 11, -4, 10); c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 1.2; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(-6 + i * 3.5, -3 + (i % 2) * 6, 1.8, 0, TAU); c.stroke(); } }
+  if (k === 'honey') { c.fillStyle = lg(c, -10, 0, 10, 0, [[0, '#e8a21a'], [0.5, '#ffd34d'], [1, '#d08a12']]); rr(c, -10, -8, 20, 20, 6); c.fill(); c.strokeStyle = '#8a5a08'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = '#8a5a2b'; rr(c, -8, -13, 16, 6, 2); c.fill(); c.fillStyle = '#fff6d0'; rr(c, -6, -2, 12, 9, 2); c.fill(); c.fillStyle = '#e8a21a'; c.beginPath(); c.arc(0, 2, 2.8, 0, TAU); c.fill(); }
   if (k === 'cloth') { c.fillStyle = lg(c, -12, 0, 12, 0, [[0, '#2a8f98'], [0.5, '#4fc3c8'], [1, '#237b85']]); rr(c, -12, -8, 24, 18, 4); c.fill();
     c.strokeStyle = '#d8f4f2'; c.lineWidth = 1.5; for (let i = -4; i <= 6; i += 5) { c.beginPath(); c.moveTo(-12, i); c.lineTo(12, i); c.stroke(); }
     c.fillStyle = '#f2c230'; rr(c, -3, -10, 6, 22, 2); c.fill(); }

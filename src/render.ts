@@ -1,14 +1,14 @@
 import { C, W, H, TAU, rr, text, fmtTime } from './util';
 import { Level, Animal } from './game';
 import { ANIMALS, FACTORIES, POS, PRODUCTS, UPG, PET_COST, LevelDef, Prod, UpKey, PRED } from './data';
-import { outlined, drawHen, drawCow, drawSheep, drawPred, drawDog, drawCat, drawCage, drawProduct, drawTuft, drawWell, drawBarn, drawTruck, drawFactory, makeGround, shadow } from './art';
+import { outlined, drawPig, drawHive, drawCrate, drawHen, drawCow, drawSheep, drawPred, drawDog, drawCat, drawCage, drawProduct, drawTuft, drawWell, drawBarn, drawTruck, drawFactory, makeGround, shadow } from './art';
 import { save, upLevel } from './save';
 import { audio } from './audio';
 import { wood, paper, button, coin, icoBtn, chip, dim, hits, medal as medalFn } from './ui';
 
 const grounds: HTMLCanvasElement[] = [];
 export const ground = (t: number) => grounds[t] || (grounds[t] = makeGround(t));
-const ICON: Record<string, Prod> = { hen: 'egg', cow: 'milk', sheep: 'wool' };
+const ICON: Record<string, Prod> = { hen: 'egg', cow: 'milk', sheep: 'wool', pig: 'truffle' };
 
 export function renderLevel(c: C, L: Level, t: number, actions: { pause: () => void; next: () => void; retry: () => void; map: () => void }) {
   c.drawImage(ground(L.def.theme), 0, 0, W, H);
@@ -16,6 +16,8 @@ export function renderLevel(c: C, L: Level, t: number, actions: { pause: () => v
   const d: Drawable[] = [];
   for (const g of L.tufts) c.save(), drawTuft(c, g.x, g.y, g.grow, t), c.restore();
   d.push({ y: POS.well.y + 60, fn: () => drawWell(c, POS.well.x, POS.well.y, L.water, L.wellCap, L.refilling, t, L.wiggle) });
+  if (L.def.hive) d.push({ y: POS.hive.y + 66, fn: () => drawHive(c, POS.hive.x, POS.hive.y, t) });
+  for (const cr of L.crates) d.push({ y: cr.y, fn: () => drawCrate(c, cr.x, cr.y, t, cr.age) });
   d.push({ y: POS.warehouse.y, fn: () => drawBarn(c, POS.warehouse.x, POS.warehouse.y, L.units() / L.stockCap) });
   for (const f of Object.values(L.fac)) if (f) { const q = UPG[f.kind].levels[upLevel(f.kind)], T = [9, 7, 5, 3.5][upLevel(f.kind)]; d.push({ y: FACTORIES[f.kind].y + 50, fn: () => drawFactory(c, f.kind, FACTORIES[f.kind].x, FACTORIES[f.kind].y, t, f.queue > 0, f.prog / T, f.queue, q) }); }
   const load: Prod[] = []; for (const k of Object.keys(L.truck.load) as Prod[]) for (let i = 0; i < Math.min(2, L.truck.load[k] || 0); i++) load.push(k);
@@ -31,8 +33,12 @@ export function renderLevel(c: C, L: Level, t: number, actions: { pause: () => v
     shadow(c, it.x, it.y + 12, 12, 4, 0.25); drawProduct(c, it.kind, it.x, it.y + hop, 1.1 * s); }
   for (const p of L.parts) { c.globalAlpha = Math.max(0, 1 - p.life / p.max); c.fillStyle = p.color; c.beginPath(); c.arc(p.x, p.y, p.size, 0, TAU); c.fill(); } c.globalAlpha = 1;
   for (const f of L.floats) { c.globalAlpha = Math.max(0, Math.min(1, (1.3 - f.t) * 2)); text(c, f.s, f.x, f.y, 26, f.color, 'center'); } c.globalAlpha = 1;
+  if (L.rain > 0) { c.fillStyle = 'rgba(40,70,110,.22)'; c.fillRect(0, 86, W, H); c.strokeStyle = 'rgba(200,225,255,.6)'; c.lineWidth = 1.6; c.beginPath();
+    for (let i = 0; i < 90; i++) { const rx = (i * 97 + t * 400) % 1300 - 10, ry = ((i * 53 + t * 900) % 660) + 86; c.moveTo(rx, ry); c.lineTo(rx - 6, ry + 18); } c.stroke(); }
   upgradeBadges(c, L);
   hud(c, L, t, actions);
+  if (L.banner.t > 0) { const a = Math.min(1, L.banner.t * 2); c.globalAlpha = a; wood(c, 340, 100, 600, 50, 16); text(c, L.banner.s, W / 2, 134, 24, '#fff6d0', 'center'); c.globalAlpha = 1; }
+  if (L.boost) { wood(c, 20, 100, 210, 40, 12); drawProduct(c, L.boost.kind, 44, 120, 0.9); text(c, `x1.6 · ${Math.ceil(L.boost.t)}s`, 66, 128, 20, '#ffe27a', 'left'); }
   if (L.warn > 0 && Math.floor(t * 5) % 2) { c.fillStyle = 'rgba(220,30,20,.18)'; c.fillRect(0, 86, W, H); text(c, '¡Depredador!', W / 2, 140, 40, '#ffdad0', 'center'); }
   if (L.hintT > 0 && L.def.hint && L.state === 'play') { const a = Math.min(1, L.hintT); c.globalAlpha = a; wood(c, 250, 640, 780, 58, 16); text(c, L.def.hint, W / 2, 677, 20, '#fff6d0', 'center', null, 700); c.globalAlpha = 1; }
   if (L.panel) panel(c, L);
@@ -41,8 +47,8 @@ export function renderLevel(c: C, L: Level, t: number, actions: { pause: () => v
 function drawAnimal(c: C, a: Animal) {
   const o = { dir: a.dir, t: a.t, walk: a.st === 'walk', eat: a.st === 'eat', seed: a.seed };
   const sc = a.kind === 'hen' ? 1.3 : a.kind === 'cow' ? 1.1 : 1.2;
-  outlined(c, a.x, a.y, sc, g => (a.kind === 'hen' ? drawHen : a.kind === 'cow' ? drawCow : drawSheep)(g, 0, 0, o));
-  const top = (a.kind === 'cow' ? 112 : a.kind === 'sheep' ? 78 : 66) * sc;
+  outlined(c, a.x, a.y, sc, g => (a.kind === 'hen' ? drawHen : a.kind === 'cow' ? drawCow : a.kind === 'pig' ? drawPig : drawSheep)(g, 0, 0, o));
+  const top = (a.kind === 'cow' ? 112 : a.kind === 'sheep' ? 78 : a.kind === 'pig' ? 72 : 66) * sc;
   if (a.hunger < 0.35) { c.fillStyle = a.hunger <= 0 && Math.floor(a.t * 4) % 2 ? '#ff3a2a' : '#ffb02a'; c.beginPath(); c.arc(a.x, a.y - top, 10, 0, TAU); c.fill(); text(c, '!', a.x, a.y - top + 7, 18, '#fff', 'center', null); }
 }
 function upgradeBadges(c: C, L: Level) {
@@ -64,10 +70,12 @@ function hud(c: C, L: Level, t: number, A: { pause: () => void }) {
   for (const p of L.def.pets) buy(p === 'dog' ? 'Perro' : 'Gato', PET_COST[p], 'egg', () => L.buyPet(p), !L.pets.some(q => q.kind === p), p);
   const cx = Math.max(x + 18, 430); wood(c, cx, 18, 150, 50, 14); coin(c, cx + 26, 43, 15); text(c, String(L.coins), cx + 50, 53, 30, '#ffe27a', 'left');
   let gx = cx + 168; const g = L.def.goals;
+  if (L.def.endless) { c.fillStyle = 'rgba(0,0,0,.3)'; rr(c, gx, 21, 190, 44, 12); c.fill(); coin(c, gx + 20, 43, 11); text(c, `Ganado: ${L.earned}`, gx + 38, 50, 18, '#fff', 'left', 'rgba(0,0,0,.6)'); gx += 200; }
   if (g.coins !== undefined) { c.fillStyle = L.coins >= g.coins ? 'rgba(90,200,90,.45)' : 'rgba(0,0,0,.3)'; rr(c, gx, 21, 108, 44, 12); c.fill(); coin(c, gx + 20, 43, 11); text(c, `${Math.min(L.coins, g.coins)}/${g.coins}`, gx + 36, 50, 17, '#fff', 'left', 'rgba(0,0,0,.6)'); gx += 114; }
   for (const k of Object.keys(g.items || {}) as Prod[]) { chip(c, k, L.sold[k], g.items![k]!, gx, 21); gx += 98; }
   const tx = W - 170; wood(c, tx - 100, 18, 100, 50, 14); text(c, fmtTime(L.t), tx - 50, 52, 26, '#fff', 'center');
-  const m = L.def.medals; const nm = L.t <= m[0] ? 3 : L.t <= m[1] ? 2 : 1; const need = m[3 - nm]; c.fillStyle = ['#ffe27a', '#e8eef2', '#e0a070'][3 - nm]; text(c, `≤ ${fmtTime(need)}`, tx - 50, 80, 13, c.fillStyle as string, 'center', null);
+  if (!L.def.endless) { const m = L.def.medals; const nm = L.t <= m[0] ? 3 : L.t <= m[1] ? 2 : 1; const need = m[3 - nm]; c.fillStyle = ['#ffe27a', '#e8eef2', '#e0a070'][3 - nm]; text(c, `≤ ${fmtTime(need)}`, tx - 50, 80, 13, c.fillStyle as string, 'center', null); }
+  icoBtn(c, W - 152, 43, 22, () => { L.speed = L.speed >= 3 ? 1 : L.speed + 1; audio.play('tap'); }, g2 => { text(g2, `x${L.speed}`, 0, 7, 19, '#5a2f0e', 'center', null); });
   icoBtn(c, W - 96, 43, 26, A.pause, g2 => { g2.fillStyle = '#6a3a10'; rr(g2, -9, -11, 6, 22, 2); g2.fill(); rr(g2, 3, -11, 6, 22, 2); g2.fill(); });
   icoBtn(c, W - 40, 43, 26, () => { audio.toggleSound(); }, g2 => { g2.fillStyle = '#6a3a10'; g2.beginPath(); g2.moveTo(-10, -4); g2.lineTo(-4, -4); g2.lineTo(3, -10); g2.lineTo(3, 10); g2.lineTo(-4, 4); g2.lineTo(-10, 4); g2.closePath(); g2.fill();
     if (save.sound) { g2.strokeStyle = '#6a3a10'; g2.lineWidth = 2.5; g2.beginPath(); g2.arc(4, 0, 6, -1, 1); g2.stroke(); } else { g2.strokeStyle = '#b02a1a'; g2.lineWidth = 3; g2.beginPath(); g2.moveTo(-12, -12); g2.lineTo(12, 12); g2.stroke(); } });
@@ -90,9 +98,9 @@ function panel(c: C, L: Level) {
   paper(c, 310, 100, 660, 520); text(c, 'Almacén y camión', 640, 155, 36, '#7a3f10', 'center', null);
   text(c, `Almacén ${L.units()}/${L.stockCap}   ·   Camión ${L.stagedUnits()}/${L.truckCap}`, 640, 188, 20, '#8a5a2a', 'center', null, 700);
   const kinds = (Object.keys(PRODUCTS) as Prod[]); let y = 205, shown = 0;
-  for (const k of kinds) { const has = L.stock[k] > 0 || L.def.animals.some(a => ANIMALS[a].product === k) || Object.values(L.fac).some(f => f && FACTORIES[f.kind].output === k); if (!has) continue; shown++;
+  for (const k of kinds) { const has = L.stock[k] > 0 || (k === 'honey' && !!L.def.hive) || L.def.animals.some(a => ANIMALS[a].product === k) || Object.values(L.fac).some(f => f && FACTORIES[f.kind].output === k); if (!has) continue; shown++;
     c.fillStyle = shown % 2 ? 'rgba(160,110,50,.12)' : 'rgba(160,110,50,.04)'; rr(c, 340, y, 600, 46, 10); c.fill(); drawProduct(c, k, 372, y + 23, 1.1);
-    text(c, PRODUCTS[k].name, 400, y + 30, 22, '#5a3a1a', 'left', null); text(c, `x${L.stock[k]}`, 520, y + 30, 22, '#7a3f10', 'left', null); coin(c, 590, y + 23, 10); text(c, `${PRODUCTS[k].price}`, 606, y + 30, 20, '#8a5a1a', 'left', null);
+    text(c, PRODUCTS[k].name, 400, y + 30, 22, '#5a3a1a', 'left', null); text(c, `x${L.stock[k]}`, 520, y + 30, 22, '#7a3f10', 'left', null); coin(c, 590, y + 23, 10); text(c, `${L.price(k)}${L.boost && L.boost.kind === k ? ' ★' : ''}`, 606, y + 30, 20, L.boost && L.boost.kind === k ? '#c0390f' : '#8a5a1a', 'left', null);
     const st = L.stage[k] || 0; button(c, st ? `Quitar (${st})` : 'Cargar todo', 760, y + 3, 170, 40, () => L.stageToggle(k), { color: st ? 'red' : 'wood', size: 18, disabled: !st && L.stock[k] === 0 }); y += 50; }
   if (L.truck.st !== 'idle') text(c, 'El camión está en camino...', 640, 560, 22, '#7a3f10', 'center', null);
   else button(c, 'Enviar camión', 400, 540, 260, 62, () => L.send(), { color: 'green', disabled: L.stagedUnits() === 0, size: 26 });

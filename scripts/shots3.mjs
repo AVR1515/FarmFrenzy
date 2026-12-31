@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+const errs = []; p.on('pageerror', e => errs.push(String(e)));
+await p.goto('http://localhost:4173/'); await p.waitForTimeout(600);
+const sim = s => p.evaluate(s => { const L = __app.level; for (let i = 0; i < s * 20; i++) L.update(0.05); }, s);
+await p.evaluate(() => { __start(12); const L = __app.level; L.coins = 3000; L.buyAnimal('pig'); L.buyAnimal('pig'); L.evT = 0.01; L.hiveT = 0.1; L.rain = 0; });
+for (const [x, y] of [[420, 330], [520, 450], [600, 330], [760, 420], [380, 520]]) await p.mouse.click(x, y);
+await sim(30); await p.evaluate(() => { const L = __app.level; L.crates.push({ id: 999, x: 700, y: 520, age: 2 }); L.say('¡Regalo del cielo! Tócalo rápido'); L.speed = 2; });
+await p.waitForTimeout(300); await p.screenshot({ path: 'shots/12-cerdo-colmena.png' });
+await p.evaluate(() => { const L = __app.level; L.rain = 10; L.boost = { kind: 'truffle', t: 25 }; L.say('¡Lluvia! Agua gratis por un rato'); L.panel = null; }); await p.waitForTimeout(300); await p.screenshot({ path: 'shots/13-lluvia-precio.png' });
+await p.evaluate(() => { __app.level.panel = { k: 'sell' }; }); await p.waitForTimeout(200); await p.screenshot({ path: 'shots/14-panel-trufa.png' });
+await p.evaluate(() => { localStorage.setItem('x', '1'); const s = JSON.parse(localStorage.getItem('granjita.save.v1') || '{}'); s.unlocked = 8; localStorage.setItem('granjita.save.v1', JSON.stringify(s)); });
+await p.evaluate(() => { __app.level = null; __app.scr = 'map'; }); await p.waitForTimeout(300); await p.screenshot({ path: 'shots/15-mapa-infinito.png' });
+await b.close(); console.log(errs.join('\n') || 'no errors');

@@ -31,8 +31,9 @@ export class Level {
   def: LevelDef; t = 0; coins: number; state: 'play' | 'win' | 'lose' = 'play'; paused = false; medal = 0; loseReason = '';
   animals: Animal[] = []; tufts: Tuft[] = []; items: Item[] = []; preds: Pred[] = []; cages: Cage[] = []; pets: Pet[] = [];
   parts: Particle[] = []; floats: Floater[] = [];
-  stock: Record<Prod, number> = { egg: 0, milk: 0, wool: 0, cake: 0, cheese: 0, wool_: 0 } as any;
-  sold: Record<Prod, number> = { egg: 0, milk: 0, wool: 0, cake: 0, cheese: 0, cloth: 0 };
+  stock: Record<Prod, number> = { egg: 0, milk: 0, wool: 0, cake: 0, cheese: 0, cloth: 0, truffle: 0, honey: 0 };
+  sold: Record<Prod, number> = { egg: 0, milk: 0, wool: 0, cake: 0, cheese: 0, cloth: 0, truffle: 0, honey: 0 };
+  speed = 1; hiveT = 10; evT = 45; crates: { id: number; x: number; y: number; age: number }[] = []; rain = 0; boost: { kind: Prod; t: number } | null = null; banner = { s: '', t: 0 };
   water: number; wellCap: number; refilling = false; refillT = 0; wiggle = 0;
   stockCap: number; truckCap: number; truckTime: number;
   truck: Truck = { st: 'idle', t: 0, x: POS.park.x, load: {}, pay: 0 };
@@ -42,13 +43,14 @@ export class Level {
 
   constructor(def: LevelDef) {
     this.def = def; this.bonusUsed = save.bonus; this.coins = def.startCoins + save.bonus; save.bonus = 0; persist();
-    this.stock = { egg: 0, milk: 0, wool: 0, cake: 0, cheese: 0, cloth: 0 };
     this.wellCap = UPG.well.levels[upLevel('well')]; this.water = this.wellCap;
     this.stockCap = UPG.warehouse.levels[upLevel('warehouse')]; this.truckCap = UPG.truck.levels[upLevel('truck')]; this.truckTime = TRUCK_TIME[upLevel('truck')];
     for (const f of def.factories) this.fac[f] = { kind: f, queue: 0, prog: 0 };
-    for (const k of ['hen', 'cow', 'sheep'] as AnimalKind[]) for (let i = 0; i < (def.start[k] || 0); i++) this.addAnimal(k, true);
+    for (const k of ['hen', 'cow', 'sheep', 'pig'] as AnimalKind[]) for (let i = 0; i < (def.start[k] || 0); i++) this.addAnimal(k, true);
     this.predT = def.predStart;
   }
+  price(k: Prod) { return Math.round(PRODUCTS[k].price * (this.boost && this.boost.kind === k ? 1.6 : 1)); }
+  say(s: string) { this.banner = { s, t: 3.5 }; }
   units() { let u = 0; for (const k of Object.keys(this.stock) as Prod[]) u += this.stock[k] * PRODUCTS[k].size; return u; }
   stagedUnits() { let u = 0; for (const k of Object.keys(this.stage) as Prod[]) u += (this.stage[k] || 0) * PRODUCTS[k].size; return u; }
   float(x: number, y: number, s: string, color = '#fff') { this.floats.push({ x, y, t: 0, s, color }); }
@@ -80,6 +82,7 @@ export class Level {
   // ---------- Entrada ----------
   tap(x: number, y: number) {
     if (this.state !== 'play') return;
+    for (const cr of this.crates) if (Math.hypot(cr.x - x, cr.y - 20 - y) < 46) { const v = [60, 100, 150, 200][Math.floor(Math.random() * 4)]; this.coins += v; this.earned += v; this.float(cr.x, cr.y - 50, `+${v}$`, '#ffe27a'); this.burst(cr.x, cr.y - 20, '#ffd23f', 18, 130, 100, 3.5); audio.play('coin'); this.crates = this.crates.filter(q => q !== cr); return; }
     for (const g of this.cages) if (Math.hypot(g.x - x, g.y - 40 - y) < 55) { this.coins += PRED[g.kind].reward; this.earned += PRED[g.kind].reward; this.float(g.x, g.y - 90, `+${PRED[g.kind].reward}$`, '#ffe27a'); audio.play('coin'); this.burst(g.x, g.y - 40, '#ffd23f', 14, 120, 100); this.cages = this.cages.filter(k => k !== g); return; }
     for (const p of this.preds) if (!p.leaving && Math.hypot(p.x - x, p.y - 30 - y) < 55) { this.hitPred(p); return; }
     for (let i = this.items.length - 1; i >= 0; i--) { const it = this.items[i]; if (it.fly === 0 && Math.hypot(it.x - x, it.y - 6 - y) < 34) { if (this.collect(it)) audio.play('collect'); return; } }
@@ -123,7 +126,7 @@ export class Level {
   }
   send() {
     if (this.truck.st !== 'idle') return; let pay = 0, any = false;
-    for (const k of Object.keys(this.stage) as Prod[]) { const n = this.stage[k] || 0; if (n > 0) { any = true; pay += n * PRODUCTS[k].price; this.stock[k] -= n; } }
+    for (const k of Object.keys(this.stage) as Prod[]) { const n = this.stage[k] || 0; if (n > 0) { any = true; pay += n * this.price(k); this.stock[k] -= n; } }
     if (!any) { audio.play('error'); return; }
     this.truck = { st: 'out', t: 0, x: POS.park.x, load: { ...this.stage }, pay }; this.stage = {}; this.panel = null; audio.play('truck');
   }
@@ -150,6 +153,12 @@ export class Level {
       if (it.fly > 0) { it.fly += dt * 3; it.x += (it.fx - it.x) * Math.min(1, dt * 9); it.y += (it.fy - it.y) * Math.min(1, dt * 9); } else it.age += dt; }
     this.items = this.items.filter(it => it.fly < 1 && it.age < 30);
     for (const f of Object.values(this.fac)) { if (!f) continue; if (f.queue > 0) { f.prog += dt; const T = FAC_TIME[upLevel(f.kind)]; if (f.prog >= T) { f.prog = 0; f.queue--; const d = FACTORIES[f.kind]; this.spawnItem(d.output, d.x - 80 + rand(-10, 10), d.y + 48 + rand(-6, 6)); audio.play('pop'); } } else f.prog = 0; }
+    if (this.def.hive) { this.hiveT -= dt; if (this.hiveT <= 0) { this.hiveT = 22; this.spawnItem('honey', POS.hive.x - 14 + rand(-6, 6), POS.hive.y + 62); this.burst(POS.hive.x, POS.hive.y + 20, '#ffd23f', 6, 40, 30, 2); } }
+    this.evT -= dt; if (this.evT <= 0) { this.evT = rand(40, 70); this.event(); }
+    if (this.rain > 0) { this.rain -= dt; this.water = this.wellCap; this.refilling = false; }
+    if (this.boost) { this.boost.t -= dt; if (this.boost.t <= 0) { this.boost = null; } }
+    for (const cr of this.crates) cr.age += dt; this.crates = this.crates.filter(q => q.age < 14);
+    this.banner.t = Math.max(0, this.banner.t - dt);
     this.updTruck(dt); this.updPreds(dt); this.updPets(dt);
     if (this.def.theme > 0 && Math.random() < dt * 14) this.parts.push({ x: rand(0, 1280), y: 90, vx: rand(-20, 20), vy: rand(30, 60), life: 0, max: 7, color: this.def.theme === 2 ? '#ffffff' : ['#d9622a', '#e8a22f'][Math.floor(Math.random() * 2)], size: this.def.theme === 2 ? 2.6 : 3.4, g: 0 });
     this.checkEnd();
@@ -176,7 +185,7 @@ export class Level {
         this.truck = { st: 'idle', t: 0, x: POS.park.x, load: {}, pay: 0 }; } }
   }
   updPreds(dt: number) {
-    if (this.def.preds.length && this.animals.length) { this.predT -= dt; if (this.predT <= 0 && this.preds.length < 2) { this.predT = this.def.predEvery * rand(0.8, 1.2);
+    if (this.def.preds.length && this.animals.length) { this.predT -= dt; if (this.predT <= 0 && this.preds.length < 2) { this.predT = (this.def.endless ? Math.max(16, this.def.predEvery - this.t / 15) : this.def.predEvery) * rand(0.8, 1.2);
       const kind = this.def.preds[Math.floor(Math.random() * this.def.preds.length)], left = Math.random() < 0.5;
       this.preds.push({ id: uid++, kind, x: left ? -50 : 1330, y: rand(260, 600), dir: left ? 1 : -1, hits: 0, stun: 0, target: null, t: 0, leaving: false, dogT: 0 }); this.warn = 3; audio.play('howl'); } }
     this.warn = Math.max(0, this.warn - dt);
@@ -197,7 +206,14 @@ export class Level {
       const dx = tx - pet.x, dy = ty - pet.y, d = Math.hypot(dx, dy); if (d > 6) { pet.x += dx / d * sp * dt; pet.y += dy / d * sp * dt; pet.dir = dx >= 0 ? 1 : -1; } }
     for (const g of this.cages) g.t += dt; this.cages = this.cages.filter(g => g.t < 25);
   }
+  event() {
+    const r = Math.random();
+    if (r < 0.4) { const p = randPoint(); this.crates.push({ id: uid++, x: p.x, y: p.y, age: 0 }); this.say('¡Regalo del cielo! Tócalo rápido'); audio.play('pop'); }
+    else if (r < 0.7) { this.rain = 14; this.say('¡Lluvia! Agua gratis por un rato'); audio.play('water'); }
+    else { const ks = new Set<Prod>(); for (const a of this.def.animals) ks.add(ANIMALS[a].product); for (const f of this.def.factories) ks.add(FACTORIES[f].output); if (this.def.hive) ks.add('honey'); const arr = [...ks]; const k = arr[Math.floor(Math.random() * arr.length)]; this.boost = { kind: k, t: 30 }; this.say(`¡Precio alto: ${PRODUCTS[k].name} x1.6!`); audio.play('coin'); }
+  }
   goalsMet() {
+    if (this.def.endless) return false;
     const g = this.def.goals; if (g.coins !== undefined && this.coins < g.coins) return false;
     for (const k of Object.keys(g.items || {}) as Prod[]) if (this.sold[k] < (g.items![k] || 0)) return false; return true;
   }
@@ -206,6 +222,6 @@ export class Level {
       const id = this.def.id; if ((save.medals[id] || 0) < this.medal) save.medals[id] = this.medal; if (save.unlocked < id + 1 && id < 15) save.unlocked = id + 1;
       persist(); audio.play('win'); checkAch(); return; }
     const cheapest = Math.min(...this.def.animals.map(k => ANIMALS[k].cost));
-    if (!this.animals.length && this.coins < cheapest && this.items.length === 0 && this.truck.st === 'idle' && this.units() === 0) { this.state = 'lose'; this.loseReason = 'Te quedaste sin animales.'; audio.play('lose'); persist(); }
+    if (!this.animals.length && this.coins < cheapest && this.items.length === 0 && this.truck.st === 'idle' && this.units() === 0) { this.state = 'lose'; this.loseReason = this.def.endless ? `Tu granja cayó. Ganaste ${this.earned} monedas.` : 'Te quedaste sin animales.'; if (this.def.endless) { save.stats.bestEndless = Math.max(save.stats.bestEndless || 0, this.earned); } audio.play('lose'); persist(); }
   }
 }

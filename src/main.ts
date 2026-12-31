@@ -1,5 +1,5 @@
 import { W, H, C, TAU, text, rr, rand } from './util';
-import { LEVELS, EPISODES, ACHS, PRODUCTS, ANIMALS } from './data';
+import { LEVELS, EPISODES, ACHS, PRODUCTS, ANIMALS, makeEndless } from './data';
 import { Level } from './game';
 import { save, persist, resetSave } from './save';
 import { audio } from './audio';
@@ -18,6 +18,8 @@ const app = { scr: 'title' as Scr, level: null as Level | null, sel: 0, fade: 0,
 (window as any).__app = app;
 (window as any).__start = (id: number) => start(id);
 function go(s: Scr) { app.scr = s; app.sel = 0; app.fade = 1; }
+function startEndless() { app.level = new Level(makeEndless()); app.sel = 0; go('play'); }
+function restart(L: Level) { if (L.def.endless) startEndless(); else start(L.def.id); }
 function start(id: number) { app.level = new Level(LEVELS[id - 1]); app.sel = 0; go('play'); }
 
 // ---- Entrada ----
@@ -67,6 +69,7 @@ function mapScreen(c: C, t: number) {
     else text(c, String(id), 0, 11, 32, '#fff', 'center', '#7a4a10');
     c.restore(); if (m) medal(c, n.x, n.y + 56, m, 12);
     if (!locked) { c.save(); hotspot(n.x - 36, n.y - 36, 72, 72, () => { app.sel = id; audio.play('tap'); }); c.restore(); } }
+  const unl = save.unlocked >= 6; button(c, unl ? '∞ Modo infinito' : '∞ Se abre en el nivel 6', 20, 640, 260, 56, () => { if (unl) startEndless(); else toast('Completa el nivel 5 para abrirlo'); }, { color: unl ? 'gold' : 'wood', size: 20, sub: unl ? `Récord: ${save.stats.bestEndless || 0}` : undefined });
   if (app.sel) levelCard(c);
 }
 function shadowEll(c: C) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(3, 8, 36, 34, 0, 0, TAU); c.fill(); }
@@ -88,12 +91,14 @@ function achScreen(c: C) {
   ACHS.forEach((a, i) => { const x = 140 + (i % 2) * 520, y = 110 + Math.floor(i / 2) * 120, ok = save.ach[a.id]; wood(c, x, y, 480, 96, 16);
     c.fillStyle = ok ? '#ffe27a' : '#8a7a62'; c.beginPath(); c.arc(x + 48, y + 48, 30, 0, TAU); c.fill(); c.strokeStyle = '#5a3a10'; c.lineWidth = 4; c.stroke(); text(c, ok ? '★' : '?', x + 48, y + 60, 34, '#fff', 'center', '#7a4a10');
     text(c, a.name, x + 96, y + 42, 26, ok ? '#fff6d0' : '#d8c8a8', 'left'); text(c, a.desc, x + 96, y + 72, 18, '#f0e0c0', 'left', null, 600); });
+  button(c, 'Exportar partida', 140, 620, 240, 56, () => { const s = JSON.stringify(save); navigator.clipboard?.writeText(s).then(() => toast('Partida copiada al portapapeles'), () => { prompt('Copia tu partida:', s); }); if (!navigator.clipboard) prompt('Copia tu partida:', s); }, { color: 'wood', size: 18 });
+  button(c, 'Importar partida', 900, 620, 240, 56, () => { const s = prompt('Pega aquí tu partida exportada:'); if (!s) return; try { const o = JSON.parse(s); if (typeof o.unlocked !== 'number') throw 0; Object.assign(save, o); persist(); toast('Partida importada'); } catch { toast('Texto de partida no válido'); } }, { color: 'wood', size: 18 });
   button(c, app.confirmReset ? '¿Seguro? Toca otra vez' : 'Borrar progreso', 490, 620, 300, 56, () => { if (app.confirmReset) { resetSave(); app.confirmReset = false; toast('Progreso borrado'); } else app.confirmReset = true; }, { color: 'red', size: 20 });
 }
 function playScreen(c: C, t: number) {
   const L = app.level!;
-  renderLevel(c, L, t, { pause: () => { L.paused = true; }, next: () => start(Math.min(15, L.def.id + 1)), retry: () => start(L.def.id), map: () => go('map') });
-  if (L.paused && L.state === 'play') pauseMenu(c, L, { resume: () => { L.paused = false; }, retry: () => start(L.def.id), map: () => go('map') });
+  renderLevel(c, L, t, { pause: () => { L.paused = true; }, next: () => start(Math.min(15, L.def.id + 1)), retry: () => restart(L), map: () => go('map') });
+  if (L.paused && L.state === 'play') pauseMenu(c, L, { resume: () => { L.paused = false; }, retry: () => restart(L), map: () => go('map') });
 }
 function dailyBonus() { const today = new Date().toDateString(); if (save.daily !== today) { save.daily = today; save.bonus = Math.min(300, save.bonus + 100); persist(); toast('🎁 Bono diario: +100 monedas en tu próximo nivel'); } }
 dailyBonus(); checkAch();
@@ -103,7 +108,7 @@ function frame(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; app.t += dt; app.fade = Math.max(0, app.fade - dt * 3);
   const v = view(); const c = ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1f3a1d'; c.fillRect(0, 0, canvas.width, canvas.height);
   c.setTransform(v.s, 0, 0, v.s, v.ox, v.oy); c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); resetHits();
-  if (app.level && app.scr === 'play') app.level.update(dt);
+  if (app.level && app.scr === 'play') { const n = app.level.speed; for (let i = 0; i < n; i++) app.level.update(dt); }
   if (app.scr === 'title') titleScreen(c, app.t); else if (app.scr === 'map') mapScreen(c, app.t); else if (app.scr === 'ach') achScreen(c); else playScreen(c, app.t);
   drawToasts(c, dt); if (app.fade > 0) { c.fillStyle = `rgba(0,0,0,${app.fade * 0.6})`; c.fillRect(0, 0, W, H); }
   c.restore(); requestAnimationFrame(frame);
