@@ -1,176 +1,113 @@
-// Granjita Express — Fase 1: motor base + primer bucle jugable (vertical slice)
-const W = 1280, H = 720; // lienzo lógico 16:9
-const canvas = document.getElementById('game') as HTMLCanvasElement;
-const ctx = canvas.getContext('2d')!;
+import { W, H, C, TAU, text, rr, rand } from './util';
+import { LEVELS, EPISODES, ACHS, PRODUCTS, ANIMALS } from './data';
+import { Level } from './game';
+import { save, persist, resetSave } from './save';
+import { audio } from './audio';
+import { checkAch, toast } from './ach';
+import { renderLevel, pauseMenu, goalLines, ground } from './render';
+import { resetHits, pressAt, hot, button, wood, paper, medal, coin, icoBtn, dim, drawToasts } from './ui';
+import { drawHen, drawCow, drawSheep, drawProduct, drawBarn, drawWell } from './art';
 
-function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 3);
-  canvas.width = Math.round(window.innerWidth * dpr);
-  canvas.height = Math.round(window.innerHeight * dpr);
-}
-window.addEventListener('resize', resize); resize();
+const canvas = document.getElementById('game') as HTMLCanvasElement; const ctx = canvas.getContext('2d')!;
+function resize() { const dpr = Math.min(window.devicePixelRatio || 1, 3); canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); }
+addEventListener('resize', resize); resize();
+const view = () => { const s = Math.min(canvas.width / W, canvas.height / H); return { s, ox: (canvas.width - W * s) / 2, oy: (canvas.height - H * s) / 2 }; };
 
-// Letterbox: transforma pantalla -> coordenadas lógicas
-function view() {
-  const s = Math.min(canvas.width / W, canvas.height / H);
-  return { s, ox: (canvas.width - W * s) / 2, oy: (canvas.height - H * s) / 2 };
-}
+type Scr = 'title' | 'map' | 'play' | 'ach';
+const app = { scr: 'title' as Scr, level: null as Level | null, sel: 0, fade: 0, t: 0, confirmReset: false };
+(window as any).__app = app;
+(window as any).__start = (id: number) => start(id);
+function go(s: Scr) { app.scr = s; app.sel = 0; app.fade = 1; }
+function start(id: number) { app.level = new Level(LEVELS[id - 1]); app.sel = 0; go('play'); }
 
-type Egg = { x: number; y: number; age: number };
-type Hen = { x: number; y: number; tx: number; ty: number; hunger: number; timer: number; dir: number };
-type Float = { x: number; y: number; t: number; text: string };
-
-const state = {
-  coins: 50, goal: 300, time: 0, grass: [] as { x: number; y: number }[],
-  eggs: [] as Egg[], hens: [] as Hen[], floats: [] as Float[], stored: 0, won: false,
-};
-const POND = { x: 1060, y: 190, rx: 110, ry: 70 };
-const HEN_COST = 40;
-
-function addHen() {
-  state.hens.push({ x: 300 + Math.random() * 400, y: 300 + Math.random() * 200, tx: 400, ty: 400, hunger: 1, timer: 0, dir: 1 });
-}
-addHen(); addHen();
-
-function floatText(x: number, y: number, text: string) { state.floats.push({ x, y, t: 0, text }); }
-
-// --- Entrada ---
-const buttons = [
-  { id: 'hen', x: 20, y: 640, w: 170, h: 64, label: `Gallina  ${HEN_COST}$` },
-  { id: 'truck', x: 200, y: 640, w: 170, h: 64, label: 'Vender huevos' },
-];
+// ---- Entrada ----
+let lastX = 0, lastY = 0;
+function logical(ev: PointerEvent) { const v = view(); return { x: (ev.clientX * (canvas.width / innerWidth) - v.ox) / v.s, y: (ev.clientY * (canvas.height / innerHeight) - v.oy) / v.s }; }
 canvas.addEventListener('pointerdown', ev => {
-  const v = view();
-  const x = (ev.clientX * (canvas.width / window.innerWidth) - v.ox) / v.s;
-  const y = (ev.clientY * (canvas.height / window.innerHeight) - v.oy) / v.s;
-  for (const b of buttons) {
-    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { press(b.id); return; }
-  }
-  // recoger huevo
-  for (let i = state.eggs.length - 1; i >= 0; i--) {
-    const e = state.eggs[i];
-    if (Math.hypot(e.x - x, e.y - y) < 36) { state.eggs.splice(i, 1); state.stored++; floatText(e.x, e.y, '+huevo'); return; }
-  }
-  // plantar pasto (cuesta agua; aquí es gratis en esta fase)
-  if (y > 110 && y < 620 && state.grass.length < 40) state.grass.push({ x, y });
+  ev.preventDefault(); audio.unlock(); const p = logical(ev); hot.x = p.x; hot.y = p.y; hot.down = true; lastX = p.x; lastY = p.y;
+  if (pressAt(p.x, p.y)) return;
+  if (app.scr === 'play' && app.level && !app.level.paused && !app.level.panel) app.level.tap(p.x, p.y);
 });
-function press(id: string) {
-  if (id === 'hen' && state.coins >= HEN_COST) { state.coins -= HEN_COST; addHen(); }
-  if (id === 'truck' && state.stored > 0) {
-    const gain = state.stored * 12; state.coins += gain; floatText(240, 620, `+${gain}$`); state.stored = 0;
-  }
-}
+const up = () => { hot.down = false; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+addEventListener('keydown', e => { if (app.scr !== 'play' || !app.level) return;
+  if (e.key === ' ' || e.key === 'Escape' || e.key === 'p') { e.preventDefault(); if (app.level.panel) app.level.panel = null; else if (app.level.state === 'play') app.level.paused = !app.level.paused; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && app.level && app.level.state === 'play') app.level.paused = true; });
 
-// --- Lógica ---
-function update(dt: number) {
-  state.time += dt;
-  for (const h of state.hens) {
-    h.hunger -= dt * 0.05;
-    h.timer -= dt;
-    if (h.timer <= 0) {
-      h.timer = 1.5 + Math.random() * 2;
-      const g = state.grass[0];
-      if (h.hunger < 0.7 && g) { h.tx = g.x; h.ty = g.y; }
-      else { h.tx = 120 + Math.random() * 800; h.ty = 160 + Math.random() * 420; }
-    }
-    const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
-    if (d > 4) { h.x += (dx / d) * 60 * dt; h.y += (dy / d) * 60 * dt; h.dir = dx >= 0 ? 1 : -1; }
-    const gi = state.grass.findIndex(g => Math.hypot(g.x - h.x, g.y - h.y) < 22);
-    if (gi >= 0 && h.hunger < 0.85) { state.grass.splice(gi, 1); h.hunger = 1; if (Math.random() < 0.9) state.eggs.push({ x: h.x, y: h.y + 14, age: 0 }); }
-  }
-  for (let i = state.eggs.length - 1; i >= 0; i--) { state.eggs[i].age += dt; if (state.eggs[i].age > 25) state.eggs.splice(i, 1); }
-  for (let i = state.floats.length - 1; i >= 0; i--) { const f = state.floats[i]; f.t += dt; f.y -= 30 * dt; if (f.t > 1.2) state.floats.splice(i, 1); }
-  if (state.coins >= state.goal) state.won = true;
+// ---- Pantallas ----
+function titleScreen(c: C, t: number) {
+  c.drawImage(ground(0), 0, 0, W, H);
+  drawWell(c, 1010, 520, 5, 5, false, t, 0); drawBarn(c, 220, 590, 0.5);
+  const A = (dir: number, ph: number) => ({ dir, t: t + ph, walk: true, eat: false, seed: 5 });
+  const hx = (t * 40) % 1500 - 100; drawHen(c, hx, 600, A(1, 0)); drawHen(c, 1300 - ((t * 35) % 1500), 660, A(-1, 2)); drawCow(c, 400 + Math.sin(t * 0.3) * 120, 470, A(1, 1)); drawSheep(c, 800 + Math.cos(t * 0.3) * 80, 420, A(-1, 3));
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, 0, W, H);
+  const bob = Math.sin(t * 2) * 4; wood(c, 300, 70 + bob, 680, 190, 26);
+  text(c, 'GRANJITA', 640, 175 + bob, 92, '#ffe27a', 'center', '#5a2f0e'); text(c, 'EXPRESS', 640, 240 + bob, 58, '#fff6d0', 'center', '#5a2f0e');
+  drawProduct(c, 'egg', 350, 140 + bob, 2); drawProduct(c, 'milk', 930, 140 + bob, 2);
+  button(c, 'Jugar', 510, 330, 260, 84, () => go('map'), { color: 'green', size: 42 });
+  button(c, 'Logros', 510, 440, 125, 52, () => go('ach'), { color: 'wood', size: 20 });
+  button(c, save.sound ? 'Sonido: Sí' : 'Sonido: No', 645, 440, 125, 52, () => audio.toggleSound(), { color: 'wood', size: 17 });
+  const standalone = (navigator as any).standalone || matchMedia('(display-mode: standalone)').matches;
+  if (!standalone) text(c, 'Para instalar: en iPhone/iPad usa Compartir → Añadir a pantalla de inicio · en Windows usa el icono de instalar de Edge/Chrome', 640, 690, 17, '#fff', 'center', 'rgba(0,0,0,.7)', 700);
 }
+const NODE = (i: number) => ({ x: 95 + i * (1090 / 14), y: 430 + Math.sin(i * 1.05) * 130 - (i % 5) * 4 });
+function mapScreen(c: C, t: number) {
+  for (let e = 0; e < 3; e++) { c.save(); c.beginPath(); c.rect(e * W / 3, 0, W / 3 + 1, H); c.clip(); c.drawImage(ground(e), 0, 0, W, H); c.restore(); }
+  c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#c9a66b'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < 15; i++) { const n = NODE(i); if (!i) c.moveTo(n.x, n.y); else c.lineTo(n.x, n.y); } c.stroke();
+  c.strokeStyle = '#e8d3a0'; c.lineWidth = 5; c.setLineDash([2, 14]); c.stroke(); c.setLineDash([]);
+  for (let e = 0; e < 3; e++) { wood(c, e * W / 3 + 60, 100, 300, 46, 14); text(c, EPISODES[e], e * W / 3 + 210, 133, 26, '#fff6d0', 'center'); }
+  wood(c, -10, -10, W + 20, 80, 0); text(c, 'Mapa de niveles', 640, 50, 36, '#fff6d0', 'center');
+  icoBtn(c, 44, 36, 26, () => go('title'), g => { g.strokeStyle = '#6a3a10'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(6, -10); g.lineTo(-6, 0); g.lineTo(6, 10); g.stroke(); });
+  icoBtn(c, W - 44, 36, 26, () => go('ach'), g => { g.fillStyle = '#6a3a10'; g.beginPath(); g.moveTo(-9, -10); g.lineTo(9, -10); g.lineTo(6, 2); g.lineTo(0, 6); g.lineTo(-6, 2); g.closePath(); g.fill(); g.fillRect(-2, 6, 4, 6); g.fillRect(-7, 11, 14, 3); });
+  for (let i = 0; i < 15; i++) { const n = NODE(i), id = i + 1, locked = id > save.unlocked, m = save.medals[id] || 0, cur = id === save.unlocked;
+    const pulse = cur ? 1 + Math.sin(t * 4) * 0.06 : 1; c.save(); c.translate(n.x, n.y); c.scale(pulse, pulse); shadowEll(c);
+    const g = c.createRadialGradient(-8, -10, 2, 0, 0, 36); g.addColorStop(0, locked ? '#b8b8b8' : '#ffe9a0'); g.addColorStop(1, locked ? '#7a7a7a' : '#e69a1e'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 34, 0, TAU); c.fill();
+    c.strokeStyle = '#6b431c'; c.lineWidth = 5; c.stroke();
+    if (locked) { c.fillStyle = '#444'; rr(c, -11, -3, 22, 16, 3); c.fill(); c.strokeStyle = '#444'; c.lineWidth = 4; c.beginPath(); c.arc(0, -4, 7, Math.PI, 0); c.stroke(); }
+    else text(c, String(id), 0, 11, 32, '#fff', 'center', '#7a4a10');
+    c.restore(); if (m) medal(c, n.x, n.y + 56, m, 12);
+    if (!locked) { c.save(); hotspot(n.x - 36, n.y - 36, 72, 72, () => { app.sel = id; audio.play('tap'); }); c.restore(); } }
+  if (app.sel) levelCard(c);
+}
+function shadowEll(c: C) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(3, 8, 36, 34, 0, 0, TAU); c.fill(); }
+import { hits } from './ui';
+function hotspot(x: number, y: number, w: number, h: number, fn: () => void) { hits.push({ x, y, w, h, fn }); }
+function levelCard(c: C) {
+  const d = LEVELS[app.sel - 1]; dim(c, 0.5); paper(c, 390, 120, 500, 470);
+  text(c, `Nivel ${d.id}`, 640, 180, 44, '#7a3f10', 'center', null); text(c, d.name, 640, 215, 26, '#8a5a2a', 'center', null, 700);
+  text(c, 'Objetivos', 640, 262, 22, '#5a3a1a', 'center', null); goalLines(d).forEach((s, i) => text(c, '• ' + s, 640, 296 + i * 30, 24, '#3a2a10', 'center', null, 700));
+  const y = 296 + goalLines(d).length * 30 + 12; text(c, 'Medallas por tiempo', 640, y, 20, '#5a3a1a', 'center', null);
+  [3, 2, 1].forEach((m, i) => { medal(c, 500 + i * 140, y + 55, m, 16); text(c, `${Math.floor(d.medals[i] / 60)}:${String(d.medals[i] % 60).padStart(2, '0')}`, 500 + i * 140, y + 92, 20, '#5a3a1a', 'center', null); });
+  if (save.bonus) text(c, `Bono diario: +${save.bonus} monedas`, 640, y + 125, 20, '#2a7a1a', 'center', null);
+  button(c, 'Jugar', 420, 500, 220, 60, () => start(app.sel), { color: 'green', size: 28 }); button(c, 'Cerrar', 650, 500, 220, 60, () => { app.sel = 0; }, { color: 'wood' });
+}
+function achScreen(c: C) {
+  c.drawImage(ground(0), 0, 0, W, H); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 0, W, H);
+  wood(c, -10, -10, W + 20, 80, 0); text(c, 'Logros', 640, 50, 36, '#fff6d0', 'center');
+  icoBtn(c, 44, 36, 26, () => go(save.unlocked > 1 || save.stats.collected ? 'map' : 'title'), g => { g.strokeStyle = '#6a3a10'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(6, -10); g.lineTo(-6, 0); g.lineTo(6, 10); g.stroke(); });
+  ACHS.forEach((a, i) => { const x = 140 + (i % 2) * 520, y = 110 + Math.floor(i / 2) * 120, ok = save.ach[a.id]; wood(c, x, y, 480, 96, 16);
+    c.fillStyle = ok ? '#ffe27a' : '#8a7a62'; c.beginPath(); c.arc(x + 48, y + 48, 30, 0, TAU); c.fill(); c.strokeStyle = '#5a3a10'; c.lineWidth = 4; c.stroke(); text(c, ok ? '★' : '?', x + 48, y + 60, 34, '#fff', 'center', '#7a4a10');
+    text(c, a.name, x + 96, y + 42, 26, ok ? '#fff6d0' : '#d8c8a8', 'left'); text(c, a.desc, x + 96, y + 72, 18, '#f0e0c0', 'left', null, 600); });
+  button(c, app.confirmReset ? '¿Seguro? Toca otra vez' : 'Borrar progreso', 490, 620, 300, 56, () => { if (app.confirmReset) { resetSave(); app.confirmReset = false; toast('Progreso borrado'); } else app.confirmReset = true; }, { color: 'red', size: 20 });
+}
+function playScreen(c: C, t: number) {
+  const L = app.level!;
+  renderLevel(c, L, t, { pause: () => { L.paused = true; }, next: () => start(Math.min(15, L.def.id + 1)), retry: () => start(L.def.id), map: () => go('map') });
+  if (L.paused && L.state === 'play') pauseMenu(c, L, { resume: () => { L.paused = false; }, retry: () => start(L.def.id), map: () => go('map') });
+}
+function dailyBonus() { const today = new Date().toDateString(); if (save.daily !== today) { save.daily = today; save.bonus = Math.min(300, save.bonus + 100); persist(); toast('🎁 Bono diario: +100 monedas en tu próximo nivel'); } }
+dailyBonus(); checkAch();
 
-// --- Dibujo (arte original, formas simples) ---
-function rr(x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
-}
-function drawHen(h: Hen) {
-  ctx.save(); ctx.translate(h.x, h.y); ctx.scale(h.dir, 1);
-  const bob = Math.sin(state.time * 8 + h.x) * 1.5;
-  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0, 22, 24, 7, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#fff4dc'; ctx.beginPath(); ctx.ellipse(0, bob, 24, 20, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#e9d3a6'; ctx.beginPath(); ctx.ellipse(-6, bob + 4, 13, 9, -.4, 0, 7); ctx.fill();
-  ctx.fillStyle = '#fff4dc'; ctx.beginPath(); ctx.arc(18, bob - 14, 11, 0, 7); ctx.fill();
-  ctx.fillStyle = '#e8483c'; ctx.beginPath(); ctx.arc(16, bob - 26, 5, 0, 7); ctx.arc(21, bob - 25, 4, 0, 7); ctx.fill();
-  ctx.fillStyle = '#f3a31b'; ctx.beginPath(); ctx.moveTo(27, bob - 15); ctx.lineTo(36, bob - 12); ctx.lineTo(27, bob - 9); ctx.fill();
-  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(21, bob - 16, 2, 0, 7); ctx.fill();
-  ctx.restore();
-}
-function drawScene() {
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#8fd16a'); g.addColorStop(1, '#6bb04a');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 70; i++) { // moteado de césped determinista
-    const x = (i * 197) % W, y = 110 + ((i * 331) % 520);
-    ctx.fillStyle = 'rgba(40,120,40,.12)'; ctx.fillRect(x, y, 14, 3);
-  }
-  // estanque
-  ctx.fillStyle = '#c9b27a'; ctx.beginPath(); ctx.ellipse(POND.x, POND.y, POND.rx + 10, POND.ry + 8, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#4aa8e0'; ctx.beginPath(); ctx.ellipse(POND.x, POND.y, POND.rx, POND.ry, 0, 0, 7); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.ellipse(POND.x - 20, POND.y - 10, 40 + Math.sin(state.time * 2) * 3, 16, 0, 0, 6); ctx.stroke();
-  // granero
-  ctx.fillStyle = '#b8392f'; ctx.fillRect(60, 150, 150, 110);
-  ctx.fillStyle = '#8e2a22'; ctx.beginPath(); ctx.moveTo(50, 150); ctx.lineTo(135, 100); ctx.lineTo(220, 150); ctx.fill();
-  ctx.fillStyle = '#f5e6c8'; ctx.fillRect(105, 190, 60, 70);
-  // pasto plantado
-  for (const p of state.grass) {
-    ctx.strokeStyle = '#2f8f2f'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(p.x + k * 6, p.y + 8); ctx.lineTo(p.x + k * 9, p.y - 10 + Math.abs(k) * 4); ctx.stroke(); }
-  }
-  // huevos
-  for (const e of state.eggs) {
-    ctx.fillStyle = e.age > 18 && Math.floor(e.age * 4) % 2 ? '#e8b8a0' : '#fffaf0';
-    ctx.beginPath(); ctx.ellipse(e.x, e.y, 11, 14, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#d6c7a8'; ctx.lineWidth = 2; ctx.stroke();
-  }
-  [...state.hens].sort((a, b) => a.y - b.y).forEach(drawHen);
-  for (const f of state.floats) {
-    ctx.globalAlpha = Math.max(0, 1 - f.t / 1.2); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1c4a1c'; ctx.lineWidth = 4;
-    ctx.font = 'bold 26px system-ui'; ctx.textAlign = 'center'; ctx.strokeText(f.text, f.x, f.y); ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1;
-  }
-}
-function drawHUD() {
-  ctx.fillStyle = 'rgba(30,60,30,.85)'; ctx.fillRect(0, 0, W, 90);
-  ctx.textAlign = 'left'; ctx.fillStyle = '#ffe27a'; ctx.font = 'bold 34px system-ui';
-  ctx.fillText(`💰 ${state.coins}`, 24, 58);
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 26px system-ui';
-  ctx.fillText(`🥚 almacén: ${state.stored}`, 260, 56);
-  ctx.fillText(`Meta: ${state.goal}$`, 560, 56);
-  const m = Math.floor(state.time / 60), s = Math.floor(state.time % 60);
-  ctx.textAlign = 'right'; ctx.fillText(`⏱ ${m}:${String(s).padStart(2, '0')}`, W - 24, 56);
-  // barra de progreso
-  ctx.fillStyle = 'rgba(255,255,255,.25)'; rr(760, 36, 300, 22, 11); ctx.fill();
-  ctx.fillStyle = '#ffd23f'; rr(760, 36, Math.max(22, 300 * Math.min(1, state.coins / state.goal)), 22, 11); ctx.fill();
-  for (const b of buttons) {
-    const ok = b.id === 'hen' ? state.coins >= HEN_COST : state.stored > 0;
-    ctx.fillStyle = ok ? '#f2a516' : '#8a8a7a'; rr(b.x, b.y, b.w, b.h, 14); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 22px system-ui'; ctx.textAlign = 'center'; ctx.fillText(b.label, b.x + b.w / 2, b.y + 40);
-  }
-  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.font = '20px system-ui'; ctx.textAlign = 'right';
-  ctx.fillText('Toca el campo para plantar pasto · toca los huevos para recogerlos', W - 20, 690);
-  if (state.won) {
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#ffe27a'; ctx.font = 'bold 72px system-ui'; ctx.textAlign = 'center'; ctx.fillText('¡Nivel completado!', W / 2, H / 2);
-  }
-}
-function draw() {
-  const v = view();
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#2d5a2b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(v.s, 0, 0, v.s, v.ox, v.oy); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
-  drawScene(); drawHUD(); ctx.restore();
-}
 let last = performance.now();
-function loop(now: number) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (!state.won) update(dt);
-  draw(); requestAnimationFrame(loop);
+function frame(now: number) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; app.t += dt; app.fade = Math.max(0, app.fade - dt * 3);
+  const v = view(); const c = ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1f3a1d'; c.fillRect(0, 0, canvas.width, canvas.height);
+  c.setTransform(v.s, 0, 0, v.s, v.ox, v.oy); c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); resetHits();
+  if (app.level && app.scr === 'play') app.level.update(dt);
+  if (app.scr === 'title') titleScreen(c, app.t); else if (app.scr === 'map') mapScreen(c, app.t); else if (app.scr === 'ach') achScreen(c); else playScreen(c, app.t);
+  drawToasts(c, dt); if (app.fade > 0) { c.fillStyle = `rgba(0,0,0,${app.fade * 0.6})`; c.fillRect(0, 0, W, H); }
+  c.restore(); requestAnimationFrame(frame);
 }
-requestAnimationFrame(loop);
-(window as any).__game = state; // útil para pruebas
-
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-}
+requestAnimationFrame(frame);
+void [PRODUCTS, ANIMALS, rand, coin, lastX, lastY];
+if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

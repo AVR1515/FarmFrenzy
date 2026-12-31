@@ -1,15 +1,22 @@
 import { chromium } from 'playwright';
-const b = await chromium.launch(); 
-const sizes = { ipad: [1180, 820], iphone: [852, 393], desktop: [1366, 768] };
-for (const [n, [w, h]] of Object.entries(sizes)) {
-  const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
-  await p.goto('http://localhost:4173/');
-  await p.waitForTimeout(500);
-  // plantar pasto y esperar producción
-  for (const [x, y] of [[400,300],[520,420],[640,350],[300,480]]) { await p.mouse.click(x * w / 1280, y * h / 720 * (n==='desktop'?1:1)); }
-  await p.waitForTimeout(9000);
-  await p.screenshot({ path: `shots/${n}.png` });
-  if (n === 'ipad') { console.log(JSON.stringify(await p.evaluate(() => ({eggs: __game.eggs.length, coins: __game.coins})))); 
-    console.log('sw', await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)); }
-}
-await b.close();
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+await p.goto('http://localhost:4173/'); await p.waitForTimeout(800);
+const shot = async n => { await p.waitForTimeout(250); await p.screenshot({ path: `shots/${n}.png` }); };
+const sim = s => p.evaluate(s => { const L = __app.level; for (let i = 0; i < s * 20; i++) L.update(0.05); }, s);
+const go = (id, coins) => p.evaluate(([id, coins]) => { __start(id); if (coins) __app.level.coins = coins; }, [id, coins]);
+await shot('1-title');
+await p.evaluate(() => { __app.scr = 'map'; }); await shot('2-map');
+await go(1); for (const [x, y] of [[420, 330], [560, 440], [700, 360], [330, 520]]) await p.mouse.click(x, y);
+await sim(14); await shot('3-nivel1');
+await go(10, 1500); await p.evaluate(() => { const L = __app.level; L.stock.egg = 6; L.stock.milk = 6; L.stock.wool = 6; L.tap(1168, 235); L.tap(1168, 375); L.tap(1168, 515); L.tapWell(); }); 
+for (const [x, y] of [[420, 330], [520, 450], [600, 330], [760, 420]]) await p.mouse.click(x, y);
+await sim(7); await shot('4-fabricas');
+await p.evaluate(() => __app.level.panel = { k: 'sell' }); await shot('5-almacen');
+await p.evaluate(() => __app.level.panel = { k: 'up', t: 'well' }); await shot('6-mejora');
+await go(5, 800); await p.evaluate(() => { const L = __app.level; L.predT = 0.01; L.buyPet('dog'); }); await sim(0.2);
+for (const [x, y] of [[420, 330], [560, 440], [700, 360]]) await p.mouse.click(x, y);
+await p.evaluate(() => { const L = __app.level; for (let i = 0; i < 60; i++) L.update(0.05); }); await shot('7-lobo');
+await go(11, 1500); await sim(5); await p.evaluate(() => { __app.level.predT = 0.01; }); await sim(4); await shot('8-nevado-oso');
+await p.evaluate(() => { const L = __app.level; L.coins = 99999; L.sold.egg = 99; }); await sim(0.1); await shot('9-victoria');
+await b.close(); console.log(errs.join('\n') || 'no errors');
