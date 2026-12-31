@@ -3,9 +3,9 @@ import { toasts } from './ach';
 import type { Prod } from './data';
 import { drawProduct } from './art';
 
-export const hits: { x: number; y: number; w: number; h: number; fn: () => void }[] = [];
+export const hits: { x: number; y: number; w: number; h: number; fn: () => void; up?: boolean }[] = [];
 export const resetHits = () => { hits.length = 0; };
-export function pressAt(x: number, y: number) { for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { h.fn(); return true; } } return false; }
+export function pressAt(x: number, y: number, up = false) { for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (!!h.up !== up) continue; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { h.fn(); return true; } } return false; }
 export const hot = { x: -1, y: -1, down: false };
 
 export function wood(c: C, x: number, y: number, w: number, h: number, r = 12) {
@@ -16,6 +16,7 @@ export function wood(c: C, x: number, y: number, w: number, h: number, r = 12) {
   for (let i = 0; i < h; i += 9) { c.beginPath(); c.moveTo(x, y + i + Math.sin(i) * 2); c.bezierCurveTo(x + w * 0.3, y + i - 3, x + w * 0.7, y + i + 4, x + w, y + i); c.stroke(); } c.restore();
   c.strokeStyle = 'rgba(255,225,170,.5)'; c.lineWidth = 2; rr(c, x + 1.5, y + 1.5, w - 3, h - 3, r); c.stroke();
   c.strokeStyle = '#4a2c14'; c.lineWidth = 2; rr(c, x, y, w, h, r); c.stroke();
+  if (w > 200 && h > 70 && r >= 16) for (const [nx, ny] of [[x + 14, y + 14], [x + w - 14, y + 14], [x + 14, y + h - 14], [x + w - 14, y + h - 14]]) { const g = c.createRadialGradient(nx - 1.5, ny - 1.5, 0.5, nx, ny, 6); g.addColorStop(0, '#f4f0e0'); g.addColorStop(1, '#7a7468'); c.fillStyle = g; c.beginPath(); c.arc(nx, ny, 5, 0, 6.2832); c.fill(); c.strokeStyle = 'rgba(40,25,10,.6)'; c.lineWidth = 1; c.stroke(); }
 }
 export function paper(c: C, x: number, y: number, w: number, h: number) {
   c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 24; c.shadowOffsetY = 8; wood(c, x - 10, y - 10, w + 20, h + 20, 20); c.restore();

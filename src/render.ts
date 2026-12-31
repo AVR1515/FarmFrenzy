@@ -4,6 +4,8 @@ import { LEVELS, ANIMALS, FACTORIES, POS, PRODUCTS, UPG, PET_COST, LevelDef, Pro
 import { outlined, drawPig, drawHive, drawCrate, drawHen, drawCow, drawSheep, drawPred, drawDog, drawCat, drawCage, drawProduct, drawTuft, drawWell, drawBarn, drawTruck, drawFactory, makeGround, shadow } from './art';
 import { save, upLevel } from './save';
 import { audio } from './audio';
+import { STICKERS } from './stickers';
+import { drawSticker } from './stickers';
 import { wood, paper, button, coin, icoBtn, chip, dim, hits, medal as medalFn } from './ui';
 
 const grounds: HTMLCanvasElement[] = [];
@@ -114,7 +116,8 @@ function panel(c: C, L: Level) {
 function result(c: C, L: Level, A: { next: () => void; retry: () => void; map: () => void }) {
   dim(c, 0.6); paper(c, 400, 150, 480, 420); const win = L.state === 'win';
   text(c, win ? '¡Nivel completado!' : 'Nivel fallido', 640, 215, 40, win ? '#3a7a1a' : '#a83a1a', 'center', null);
-  if (win) { medalFn(c, 640, 320, L.medal, 48); text(c, `Tiempo ${fmtTime(L.t)}`, 640, 400, 26, '#5a3a1a', 'center', null); text(c, ['', 'Bronce', 'Plata', '¡Oro!'][L.medal], 640, 435, 24, '#8a5a1a', 'center', null);
+  if (win) { const stk = STICKERS.find(s => s.level === L.def.id); medalFn(c, L.newSticker ? 560 : 640, 320, L.medal, 48);
+    if (L.newSticker && stk) { drawSticker(c, stk, 730, 310, 46); text(c, '¡Nuevo sticker!', 730, 385, 18, '#c0390f', 'center', null); } text(c, `Tiempo ${fmtTime(L.t)}`, 640, 400, 26, '#5a3a1a', 'center', null); text(c, ['', 'Bronce', 'Plata', '¡Oro!'][L.medal], 640, 435, 24, '#8a5a1a', 'center', null);
     button(c, 'Siguiente nivel', 430, 470, 230, 60, A.next, { color: 'green', size: 22, disabled: L.def.id >= LEVELS.length || !!L.def.endless }); }
   else { text(c, L.loseReason || '¡Inténtalo otra vez!', 640, 330, 24, '#5a3a1a', 'center', null); button(c, 'Reintentar', 430, 470, 230, 60, A.retry, { color: 'green' }); }
   button(c, win ? 'Repetir' : 'Mapa', 680, 470, 170, 28, win ? A.retry : A.map, { color: 'gold', size: 16 }); if (win) button(c, 'Mapa', 680, 510, 170, 28, A.map, { color: 'wood', size: 16 });

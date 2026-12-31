@@ -49,10 +49,26 @@ export class Level {
     for (const k of ['hen', 'cow', 'sheep', 'pig'] as AnimalKind[]) for (let i = 0; i < (def.start[k] || 0); i++) this.addAnimal(k, true);
     this.predT = def.predStart;
   }
-  lastVoice = -9;
+  lastVoice = -9; newSticker = false; tutFed = false;
   voice(k: string) { if (this.t - this.lastVoice > 0.8) { this.lastVoice = this.t; audio.play(k); } }
   tutorial(): { msg: string; x: number; y: number } | null {
-    if (this.def.id !== 1 || this.state !== 'play') return null;
+    if (this.state !== 'play') return null;
+    if (this.def.id === 4) {
+      if (this.panel) return null;
+      const b = FACTORIES.bakery, cake = this.items.find(i => i.kind === 'cake' && i.fly === 0);
+      if (!this.tutFed) return this.stock.egg > 0 ? { msg: 'Toca la panadería: convierte huevos en pasteles que valen más', x: b.x, y: b.y - 20 } : { msg: 'Junta huevos en el almacén; la panadería los usa', x: -1, y: 0 };
+      if (cake) return { msg: 'Toca el pastel para guardarlo', x: cake.x, y: cake.y - 6 };
+      if (this.stock.cake > 0 && this.sold.cake === 0) return { msg: 'Vende los pasteles: ¡valen más que los huevos!', x: 150, y: 560 };
+      return null;
+    }
+    if (this.def.id === 5) {
+      const p = this.preds.find(q => !q.leaving), cg = this.cages[0];
+      if (p) return { msg: `¡Un ${PRED[p.kind].name.toLowerCase()}! Tócalo varias veces para encerrarlo`, x: p.x, y: p.y - 34 };
+      if (cg) return { msg: 'Toca la jaula para cobrar la recompensa', x: cg.x, y: cg.y - 50 };
+      if (!this.pets.length && this.coins >= PET_COST.dog) return { msg: 'Compra un perro: atrapa depredadores por ti', x: 20 + this.def.animals.length * 78 + 35, y: 43 };
+      return null;
+    }
+    if (this.def.id !== 1) return null;
     if (this.panel && this.panel.k === 'sell') { if ((this.stage.egg || 0) > 0) return { msg: 'Ahora pulsa «Enviar camión»', x: 530, y: 571 }; if (this.stock.egg > 0) return { msg: 'Pulsa «Cargar todo» en los huevos', x: 845, y: 228 }; return null; }
     const it = this.items.find(i => i.fly === 0); if (it) return { msg: 'Toca el huevo para guardarlo en el almacén', x: it.x, y: it.y - 6 };
     if (this.stock.egg > 0 && this.truck.st === 'idle') return { msg: 'Toca el almacén para vender tus huevos', x: 150, y: 560 };
@@ -93,7 +109,7 @@ export class Level {
   // ---------- Entrada ----------
   tap(x: number, y: number) {
     if (this.state !== 'play') return;
-    for (const cr of this.crates) if (Math.hypot(cr.x - x, cr.y - 20 - y) < 46) { const v = [60, 100, 150, 200][Math.floor(Math.random() * 4)]; this.coins += v; this.earned += v; this.float(cr.x, cr.y - 50, `+${v}$`, '#ffe27a'); this.burst(cr.x, cr.y - 20, '#ffd23f', 18, 130, 100, 3.5); audio.play('coin'); this.crates = this.crates.filter(q => q !== cr); return; }
+    for (const cr of this.crates) if (Math.hypot(cr.x - x, cr.y - 20 - y) < 46) { const v = [60, 100, 150, 200][Math.floor(Math.random() * 4)]; this.coins += v; this.earned += v; this.float(cr.x, cr.y - 50, `+${v}$`, '#ffe27a'); this.burst(cr.x, cr.y - 20, '#ffd23f', 18, 130, 100, 3.5); audio.play('coin'); this.crates = this.crates.filter(q => q !== cr); save.stats.crates = (save.stats.crates || 0) + 1; checkAch(); return; }
     for (const g of this.cages) if (Math.hypot(g.x - x, g.y - 40 - y) < 55) { this.coins += PRED[g.kind].reward; this.earned += PRED[g.kind].reward; this.float(g.x, g.y - 90, `+${PRED[g.kind].reward}$`, '#ffe27a'); audio.play('coin'); this.burst(g.x, g.y - 40, '#ffd23f', 14, 120, 100); this.cages = this.cages.filter(k => k !== g); return; }
     for (const p of this.preds) if (!p.leaving && Math.hypot(p.x - x, p.y - 30 - y) < 55) { this.hitPred(p); return; }
     for (let i = this.items.length - 1; i >= 0; i--) { const it = this.items[i]; if (it.fly === 0 && Math.hypot(it.x - x, it.y - 6 - y) < 34) { if (this.collect(it)) audio.play('collect'); return; } }
@@ -117,18 +133,18 @@ export class Level {
   }
   hitPred(p: Pred) {
     p.hits++; p.stun = 0.4; audio.play('hit'); this.burst(p.x, p.y - 40, '#fff', 6, 90, 60, 3);
-    if (p.hits >= PRED[p.kind].need) { this.preds = this.preds.filter(q => q !== p); this.cages.push({ id: uid++, kind: p.kind, x: p.x, y: p.y, t: 0 }); audio.play('cage'); save.stats.caught = (save.stats.caught || 0) + 1; this.float(p.x, p.y - 100, '¡Atrapado!', '#fff'); }
+    if (p.hits >= PRED[p.kind].need) { this.preds = this.preds.filter(q => q !== p); this.cages.push({ id: uid++, kind: p.kind, x: p.x, y: p.y, t: 0 }); audio.play('cage'); save.stats.caught = (save.stats.caught || 0) + 1; if (p.kind === 'bear') save.stats.bears = (save.stats.bears || 0) + 1; checkAch(); this.float(p.x, p.y - 100, '¡Atrapado!', '#fff'); }
   }
   collect(it: Item) {
     const sz = PRODUCTS[it.kind].size;
     if (this.units() + sz > this.stockCap) { this.float(it.x, it.y - 30, 'Almacén lleno', '#ffb0a0'); audio.play('error'); return false; }
-    this.stock[it.kind]++; it.fly = 0.001; it.fx = POS.warehouse.x; it.fy = POS.warehouse.y - 40; save.stats.collected = (save.stats.collected || 0) + 1; return true;
+    this.stock[it.kind]++; if (it.kind === 'honey') { save.stats.honey = (save.stats.honey || 0) + 1; if (save.stats.honey === 1 || save.stats.honey % 10 === 0) checkAch(); } it.fly = 0.001; it.fx = POS.warehouse.x; it.fy = POS.warehouse.y - 40; save.stats.collected = (save.stats.collected || 0) + 1; return true;
   }
   tapFactory(f: Factory) {
     const d = FACTORIES[f.kind], cap = UPG[f.kind].levels[upLevel(f.kind)], room = cap - f.queue, n = Math.min(this.stock[d.input], room);
     if (room <= 0) { this.float(d.x, d.y - 100, 'Cola llena', '#ffd9a0'); audio.play('error'); return; }
     if (n <= 0) { this.float(d.x, d.y - 100, `Sin ${PRODUCTS[d.input].name.toLowerCase()}s`, '#ffb0a0'); audio.play('error'); return; }
-    this.stock[d.input] -= n; f.queue += n; audio.play('pop'); this.burst(d.x, d.y - 20, '#fff2b0', 8, 70, 80);
+    this.stock[d.input] -= n; f.queue += n; this.tutFed = true; audio.play('pop'); this.burst(d.x, d.y - 20, '#fff2b0', 8, 70, 80);
   }
   stageToggle(k: Prod) {
     if ((this.stage[k] || 0) > 0) { delete this.stage[k]; return; }
@@ -144,7 +160,7 @@ export class Level {
   upInfo(t: UpKey) { const l = upLevel(t), u = UPG[t]; return { l, max: l >= u.cost.length, cost: u.cost[l], now: u.label(l), next: l < u.cost.length ? u.label(l + 1) : '' }; }
   upgrade(t: UpKey) {
     const i = this.upInfo(t); if (i.max) return; if (this.coins < i.cost) { audio.play('error'); this.float(640, 360, 'Faltan monedas', '#ffb0a0'); return; }
-    this.coins -= i.cost; save.up[t] = i.l + 1; persist(); audio.play('buy'); this.panel = null;
+    this.coins -= i.cost; save.up[t] = i.l + 1; save.stats.upgrades = (save.stats.upgrades || 0) + 1; persist(); checkAch(); audio.play('buy'); this.panel = null;
     this.wellCap = UPG.well.levels[upLevel('well')]; this.stockCap = UPG.warehouse.levels[upLevel('warehouse')]; this.truckCap = UPG.truck.levels[upLevel('truck')]; this.truckTime = TRUCK_TIME[upLevel('truck')];
     if (t === 'well') this.water = this.wellCap;
     this.burst(640, 360, '#ffe27a', 24, 160, 120, 4);
@@ -210,7 +226,7 @@ export class Level {
   updPets(dt: number) {
     for (const pet of this.pets) { pet.t += dt; let tx = pet.tx, ty = pet.ty, sp = pet.kind === 'dog' ? 130 : 110, chasing = false;
       if (pet.kind === 'dog') { let b: Pred | null = null, bd = 1e9; for (const p of this.preds) { if (p.leaving) continue; const d = Math.hypot(p.x - pet.x, p.y - pet.y); if (d < bd) { bd = d; b = p; } }
-        if (b) { chasing = true; tx = b.x; ty = b.y; sp = 170; if (bd < 48) { b.dogT += dt; b.stun = Math.max(b.stun, 0.1); if (b.dogT > 1.4) { this.preds = this.preds.filter(q => q !== b); this.cages.push({ id: uid++, kind: b.kind, x: b.x, y: b.y, t: 0 }); audio.play('cage'); save.stats.caught = (save.stats.caught || 0) + 1; } } } }
+        if (b) { chasing = true; tx = b.x; ty = b.y; sp = 170; if (bd < 48) { b.dogT += dt; b.stun = Math.max(b.stun, 0.1); if (b.dogT > 1.4) { this.preds = this.preds.filter(q => q !== b); this.cages.push({ id: uid++, kind: b.kind, x: b.x, y: b.y, t: 0 }); audio.play('cage'); save.stats.caught = (save.stats.caught || 0) + 1; if (b.kind === 'bear') save.stats.bears = (save.stats.bears || 0) + 1; checkAch(); } } } }
       else { let b: Item | null = null, bd = 1e9; for (const it of this.items) { if (it.fly > 0) continue; const d = Math.hypot(it.x - pet.x, it.y - pet.y); if (d < bd) { bd = d; b = it; } }
         if (b) { chasing = true; tx = b.x; ty = b.y; if (bd < 22) { if (this.collect(b)) audio.play('collect'); else b.age += 5; } } }
       if (!chasing) { pet.wait -= dt; if (pet.wait <= 0) { const p = randPoint(); pet.tx = p.x; pet.ty = p.y; pet.wait = rand(2, 5); } tx = pet.tx; ty = pet.ty; sp *= 0.4; }
@@ -230,7 +246,7 @@ export class Level {
   }
   checkEnd() {
     if (this.goalsMet()) { this.state = 'win'; const m = this.def.medals; this.medal = this.t <= m[0] ? 3 : this.t <= m[1] ? 2 : 1;
-      const id = this.def.id; if ((save.medals[id] || 0) < this.medal) save.medals[id] = this.medal; if (save.unlocked < id + 1 && id < LEVELS.length) save.unlocked = id + 1;
+      const id = this.def.id; this.newSticker = !save.medals[id]; if ((save.medals[id] || 0) < this.medal) save.medals[id] = this.medal; if (save.unlocked < id + 1 && id < LEVELS.length) save.unlocked = id + 1;
       persist(); audio.play('win'); checkAch(); return; }
     const cheapest = Math.min(...this.def.animals.map(k => ANIMALS[k].cost));
     if (!this.animals.length && this.coins < cheapest && this.items.length === 0 && this.truck.st === 'idle' && this.units() === 0) { this.state = 'lose'; this.loseReason = this.def.endless ? `Tu granja cayó. Ganaste ${this.earned} monedas.` : 'Te quedaste sin animales.'; if (this.def.endless) { save.stats.bestEndless = Math.max(save.stats.bestEndless || 0, this.earned); } audio.play('lose'); persist(); }

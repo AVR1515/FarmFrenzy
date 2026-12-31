@@ -70,7 +70,7 @@ export const LEVELS: LevelDef[] = [
 
 LEVELS.forEach(l => { if (l.id >= 7) l.hive = true; if (l.id >= 12) { l.animals = [...l.animals, 'pig']; l.start = { ...l.start, pig: 1 }; } });
 LEVELS[8].goals.items!.honey = 6; LEVELS[12].goals.items!.truffle = 6; LEVELS[14].goals.items!.honey = 10;
-LEVELS[11].hint = 'Nuevo: el cerdo produce trufas. La colmena produce miel sola.'; LEVELS[6].hint = 'Nuevo: la colmena produce miel sola. ¡Recógela!';
+LEVELS[4].predStart = 22; LEVELS[11].hint = 'Nuevo: el cerdo produce trufas. La colmena produce miel sola.'; LEVELS[6].hint = 'Nuevo: la colmena produce miel sola. ¡Recógela!';
 export const makeEndless = (): LevelDef => ({ id: 99, episode: 0, name: 'Modo infinito', theme: Math.floor(Math.random() * 3), startCoins: 600, start: { hen: 3, cow: 1 },
   animals: ['hen', 'cow', 'sheep', 'pig'], factories: ['bakery', 'dairy', 'loom'], preds: ['wolf', 'bear'], predStart: 40, predEvery: 50, pets: ['dog', 'cat'],
   goals: {}, medals: [1e9, 1e9, 1e9], hive: true, endless: true, hint: 'Sobrevive todo lo que puedas y gana la mayor cantidad de monedas.' });
@@ -83,5 +83,11 @@ export const ACHS: Ach[] = [
   { id: 'a4', name: 'Cazador', desc: 'Encierra 5 depredadores.', test: s => (s.caught || 0) >= 5 },
   { id: 'a5', name: 'Empresario', desc: 'Gana 10.000 monedas vendiendo.', test: s => (s.earned || 0) >= 10000 },
   { id: 'a6', name: 'Medalla de oro', desc: 'Consigue una medalla de oro.', test: (_s, g) => g >= 1 },
+  { id: 'a8', name: 'Apicultor', desc: 'Recoge 20 mieles.', test: s => (s.honey || 0) >= 20 },
+  { id: 'a9', name: 'Domador', desc: 'Encierra 3 osos.', test: s => (s.bears || 0) >= 3 },
+  { id: 'a10', name: 'Constructor', desc: 'Compra 5 mejoras.', test: s => (s.upgrades || 0) >= 5 },
+  { id: 'a11', name: 'Triple oro', desc: 'Consigue 3 medallas de oro.', test: (_s, g) => g >= 3 },
+  { id: 'a12', name: 'Racha ganadora', desc: 'Completa 10 niveles.', test: (_s, _g, w) => w >= 10 },
+  { id: 'a13', name: 'Superviviente', desc: '3.000 monedas en el Modo infinito.', test: s => (s.bestEndless || 0) >= 3000 },
   { id: 'a7', name: 'Leyenda del valle', desc: 'Completa los 20 niveles.', test: (_s, _g, w) => w >= LEVELS.length },
 ];
