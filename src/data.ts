@@ -44,7 +44,7 @@ export interface LevelDef {
 const L = (id: number, name: string, theme: number, startCoins: number, start: LevelDef['start'], animals: AnimalKind[],
   factories: FacKind[], preds: PredKind[], pets: ('dog' | 'cat')[], goals: LevelDef['goals'], medals: [number, number, number], hint?: string): LevelDef =>
   ({ id, episode: theme, name, theme, startCoins, start, animals, factories, preds, predStart: 50, predEvery: 55, pets, goals, medals, hint });
-export const EPISODES = ['Prado Verde', 'Colinas Doradas', 'Valle Nevado'];
+export const EPISODES = ['Prado Verde', 'Colinas Doradas', 'Valle Nevado', 'Costa Soleada'];
 export const LEVELS: LevelDef[] = [
   L(1, 'Primeros huevos', 0, 100, { hen: 2 }, ['hen'], [], [], [], { items: { egg: 20 } }, [110, 170, 240], 'Toca el campo para plantar pasto. Toca los huevos para guardarlos y el almacén para vender.'),
   L(2, 'Más gallinas', 0, 150, { hen: 2 }, ['hen'], [], [], [], { coins: 500 }, [130, 190, 270], 'Compra más gallinas arriba. Toca el pozo cuando se quede sin agua.'),
@@ -61,6 +61,11 @@ export const LEVELS: LevelDef[] = [
   L(13, 'Banquete invernal', 2, 600, { hen: 4, cow: 3, sheep: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { items: { cake: 20, cheese: 15, cloth: 10 } }, [420, 540, 700]),
   L(14, 'Granja millonaria', 2, 600, { hen: 4, cow: 3, sheep: 3 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 7000 }, [450, 580, 750]),
   L(15, 'Campeón del valle', 2, 700, { hen: 5, cow: 3, sheep: 3 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 8000, items: { cake: 20, cheese: 20, cloth: 15 } }, [520, 660, 850]),
+  L(16, 'Brisa marina', 3, 700, { hen: 4, cow: 3, sheep: 3, pig: 1 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { items: { cake: 20, cheese: 15, cloth: 12, truffle: 6 } }, [500, 650, 820], 'Nuevo episodio: la costa. ¡Todo lo aprendido cuenta!'),
+  L(17, 'Marea alta', 3, 700, { hen: 4, cow: 3, sheep: 3, pig: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 9500 }, [520, 680, 880]),
+  L(18, 'Mercado del puerto', 3, 800, { hen: 5, cow: 3, sheep: 3, pig: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { items: { cheese: 25, cloth: 20, honey: 15 } }, [560, 720, 920]),
+  L(19, 'Tormenta tropical', 3, 800, { hen: 5, cow: 4, sheep: 3, pig: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 12000, items: { truffle: 10 } }, [600, 780, 980]),
+  L(20, 'Rey de la granja', 3, 900, { hen: 5, cow: 4, sheep: 4, pig: 3 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 14000, items: { cake: 30, cheese: 25, cloth: 20, truffle: 10, honey: 15 } }, [700, 900, 1150]),
 ];
 
 LEVELS.forEach(l => { if (l.id >= 7) l.hive = true; if (l.id >= 12) { l.animals = [...l.animals, 'pig']; l.start = { ...l.start, pig: 1 }; } });
@@ -78,5 +83,5 @@ export const ACHS: Ach[] = [
   { id: 'a4', name: 'Cazador', desc: 'Encierra 5 depredadores.', test: s => (s.caught || 0) >= 5 },
   { id: 'a5', name: 'Empresario', desc: 'Gana 10.000 monedas vendiendo.', test: s => (s.earned || 0) >= 10000 },
   { id: 'a6', name: 'Medalla de oro', desc: 'Consigue una medalla de oro.', test: (_s, g) => g >= 1 },
-  { id: 'a7', name: 'Leyenda del valle', desc: 'Completa los 15 niveles.', test: (_s, _g, w) => w >= 15 },
+  { id: 'a7', name: 'Leyenda del valle', desc: 'Completa los 20 niveles.', test: (_s, _g, w) => w >= LEVELS.length },
 ];

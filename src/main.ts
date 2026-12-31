@@ -18,9 +18,9 @@ const app = { scr: 'title' as Scr, level: null as Level | null, sel: 0, fade: 0,
 (window as any).__app = app;
 (window as any).__start = (id: number) => start(id);
 function go(s: Scr) { app.scr = s; app.sel = 0; app.fade = 1; }
-function startEndless() { app.level = new Level(makeEndless()); app.sel = 0; go('play'); }
+function startEndless() { app.level = new Level(makeEndless()); audio.setTheme(app.level.def.theme); app.sel = 0; go('play'); }
 function restart(L: Level) { if (L.def.endless) startEndless(); else start(L.def.id); }
-function start(id: number) { app.level = new Level(LEVELS[id - 1]); app.sel = 0; go('play'); }
+function start(id: number) { app.level = new Level(LEVELS[id - 1]); audio.setTheme(LEVELS[id - 1].theme); app.sel = 0; go('play'); }
 
 // ---- Entrada ----
 let lastX = 0, lastY = 0;
@@ -51,17 +51,18 @@ function titleScreen(c: C, t: number) {
   const standalone = (navigator as any).standalone || matchMedia('(display-mode: standalone)').matches;
   if (!standalone) text(c, 'Para instalar: en iPhone/iPad usa Compartir → Añadir a pantalla de inicio · en Windows usa el icono de instalar de Edge/Chrome', 640, 690, 17, '#fff', 'center', 'rgba(0,0,0,.7)', 700);
 }
-const NODE = (i: number) => ({ x: 95 + i * (1090 / 14), y: 430 + Math.sin(i * 1.05) * 130 - (i % 5) * 4 });
+const N = LEVELS.length;
+const NODE = (i: number) => ({ x: 70 + i * (1140 / (N - 1)), y: 420 + (i % 2 ? -1 : 1) * 105 + Math.sin(i * 0.8) * 30 });
 function mapScreen(c: C, t: number) {
-  for (let e = 0; e < 3; e++) { c.save(); c.beginPath(); c.rect(e * W / 3, 0, W / 3 + 1, H); c.clip(); c.drawImage(ground(e), 0, 0, W, H); c.restore(); }
+  for (let e = 0; e < 4; e++) { c.save(); c.beginPath(); c.rect(e * W / 4, 0, W / 4 + 1, H); c.clip(); c.drawImage(ground(e), 0, 0, W, H); c.restore(); }
   c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(0, 0, W, H);
-  c.strokeStyle = '#c9a66b'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < 15; i++) { const n = NODE(i); if (!i) c.moveTo(n.x, n.y); else c.lineTo(n.x, n.y); } c.stroke();
+  c.strokeStyle = '#c9a66b'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < N; i++) { const n = NODE(i); if (!i) c.moveTo(n.x, n.y); else c.lineTo(n.x, n.y); } c.stroke();
   c.strokeStyle = '#e8d3a0'; c.lineWidth = 5; c.setLineDash([2, 14]); c.stroke(); c.setLineDash([]);
-  for (let e = 0; e < 3; e++) { wood(c, e * W / 3 + 60, 100, 300, 46, 14); text(c, EPISODES[e], e * W / 3 + 210, 133, 26, '#fff6d0', 'center'); }
+  for (let e = 0; e < 4; e++) { wood(c, e * W / 4 + 30, 100, 260, 46, 14); text(c, EPISODES[e], e * W / 4 + 160, 133, 24, '#fff6d0', 'center'); }
   wood(c, -10, -10, W + 20, 80, 0); text(c, 'Mapa de niveles', 640, 50, 36, '#fff6d0', 'center');
   icoBtn(c, 44, 36, 26, () => go('title'), g => { g.strokeStyle = '#6a3a10'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(6, -10); g.lineTo(-6, 0); g.lineTo(6, 10); g.stroke(); });
   icoBtn(c, W - 44, 36, 26, () => go('ach'), g => { g.fillStyle = '#6a3a10'; g.beginPath(); g.moveTo(-9, -10); g.lineTo(9, -10); g.lineTo(6, 2); g.lineTo(0, 6); g.lineTo(-6, 2); g.closePath(); g.fill(); g.fillRect(-2, 6, 4, 6); g.fillRect(-7, 11, 14, 3); });
-  for (let i = 0; i < 15; i++) { const n = NODE(i), id = i + 1, locked = id > save.unlocked, m = save.medals[id] || 0, cur = id === save.unlocked;
+  for (let i = 0; i < N; i++) { const n = NODE(i), id = i + 1, locked = id > save.unlocked, m = save.medals[id] || 0, cur = id === save.unlocked;
     const pulse = cur ? 1 + Math.sin(t * 4) * 0.06 : 1; c.save(); c.translate(n.x, n.y); c.scale(pulse, pulse); shadowEll(c);
     const g = c.createRadialGradient(-8, -10, 2, 0, 0, 36); g.addColorStop(0, locked ? '#b8b8b8' : '#ffe9a0'); g.addColorStop(1, locked ? '#7a7a7a' : '#e69a1e'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 34, 0, TAU); c.fill();
     c.strokeStyle = '#6b431c'; c.lineWidth = 5; c.stroke();
@@ -97,7 +98,7 @@ function achScreen(c: C) {
 }
 function playScreen(c: C, t: number) {
   const L = app.level!;
-  renderLevel(c, L, t, { pause: () => { L.paused = true; }, next: () => start(Math.min(15, L.def.id + 1)), retry: () => restart(L), map: () => go('map') });
+  renderLevel(c, L, t, { pause: () => { L.paused = true; }, next: () => start(Math.min(N, L.def.id + 1)), retry: () => restart(L), map: () => go('map') });
   if (L.paused && L.state === 'play') pauseMenu(c, L, { resume: () => { L.paused = false; }, retry: () => restart(L), map: () => go('map') });
 }
 function dailyBonus() { const today = new Date().toDateString(); if (save.daily !== today) { save.daily = today; save.bonus = Math.min(300, save.bonus + 100); persist(); toast('🎁 Bono diario: +100 monedas en tu próximo nivel'); } }

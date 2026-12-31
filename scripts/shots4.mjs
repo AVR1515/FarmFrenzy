@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+const errs = []; p.on('pageerror', e => errs.push(String(e)));
+await p.goto('http://localhost:4173/'); await p.waitForTimeout(600);
+const sim = s => p.evaluate(s => { const L = __app.level; for (let i = 0; i < s * 20; i++) L.update(0.05); }, s);
+await p.evaluate(() => { const s = { unlocked: 20, medals: { 1: 3, 2: 3, 3: 2, 4: 1, 5: 3, 6: 2, 7: 3, 8: 1 }, up: {}, sound: true, music: true, daily: new Date().toDateString(), bonus: 0, stats: {}, ach: {} }; localStorage.setItem('granjita.save.v1', JSON.stringify(s)); });
+await p.reload(); await p.waitForTimeout(600);
+await p.evaluate(() => { __start(1); }); await p.waitForTimeout(300); await p.screenshot({ path: 'shots/16-tutorial-1.png' });
+for (const [x, y] of [[520, 430], [640, 380]]) await p.mouse.click(x, y);
+await sim(16); await p.waitForTimeout(300); await p.screenshot({ path: 'shots/17-tutorial-huevo.png' });
+await p.evaluate(() => { __app.scr = 'map'; __app.level = null; }); await p.waitForTimeout(300); await p.screenshot({ path: 'shots/18-mapa-20.png' });
+await p.evaluate(() => { __start(16); const L = __app.level; L.coins = 3000; L.buyAnimal('pig'); });
+for (const [x, y] of [[420, 330], [520, 450], [600, 330], [760, 420], [380, 520]]) await p.mouse.click(x, y);
+await sim(25); await p.evaluate(() => { __app.level.hintT = 0; }); await p.waitForTimeout(300); await p.screenshot({ path: 'shots/19-costa.png' });
+await b.close(); console.log(errs.join('\n') || 'no errors');

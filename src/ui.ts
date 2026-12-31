@@ -51,12 +51,13 @@ export function icoBtn(c: C, x: number, y: number, r: number, fn: () => void, dr
   c.save(); c.translate(x, y); const g = c.createLinearGradient(0, -r, 0, r); g.addColorStop(0, '#ffd96a'); g.addColorStop(1, '#d98f1c'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
   c.strokeStyle = '#7a4a10'; c.lineWidth = 3; c.stroke(); draw(c); c.restore(); hits.push({ x: x - r, y: y - r, w: r * 2, h: r * 2, fn });
 }
-export function chip(c: C, p: Prod, have: number, need: number, x: number, y: number) {
-  const done = have >= need; c.fillStyle = done ? 'rgba(90,200,90,.45)' : 'rgba(0,0,0,.3)'; rr(c, x, y, 92, 44, 12); c.fill();
+export function chip(c: C, p: Prod, have: number, need: number, x: number, y: number, compact = false) {
+  const done = have >= need; c.fillStyle = done ? 'rgba(90,200,90,.45)' : 'rgba(0,0,0,.3)'; rr(c, x, y, compact ? 58 : 92, 44, 12); c.fill();
+  if (compact) { drawProduct(c, p, x + 29, y + 14, 0.62); text(c, `${Math.min(have, need)}/${need}`, x + 29, y + 38, 13, done ? '#d8ffd0' : '#fff', 'center', 'rgba(0,0,0,.6)'); return; }
   drawProduct(c, p, x + 22, y + 22, 0.95); text(c, `${Math.min(have, need)}/${need}`, x + 40, y + 29, 19, done ? '#d8ffd0' : '#fff', 'left', 'rgba(0,0,0,.6)');
 }
 export function drawToasts(c: C, dt: number) {
   for (let i = toasts.length - 1; i >= 0; i--) { const t = toasts[i]; t.t += dt; if (t.t > 3.2) { toasts.splice(i, 1); continue; } }
-  toasts.forEach((t, i) => { const a = Math.min(1, t.t * 4, (3.2 - t.t) * 3), y = 600 - i * 54 + (1 - a) * 20; c.globalAlpha = a; wood(c, W / 2 - 170, y, 340, 44, 14); text(c, t.s, W / 2, y + 30, 22, '#fff6d0', 'center'); c.globalAlpha = 1; });
+  toasts.forEach((t, i) => { const a = Math.min(1, t.t * 4, (3.2 - t.t) * 3), y = 548 - i * 54 + (1 - a) * 20; c.globalAlpha = a; wood(c, W / 2 - 170, y, 340, 44, 14); text(c, t.s, W / 2, y + 30, 22, '#fff6d0', 'center'); c.globalAlpha = 1; });
 }
 export function dim(c: C, a = 0.55) { c.fillStyle = `rgba(10,25,10,${a})`; c.fillRect(0, 0, W, H); hits.push({ x: 0, y: 0, w: W, h: H, fn: () => {} }); }

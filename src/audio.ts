@@ -31,18 +31,32 @@ const SFX: Record<string, () => void> = {
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.3, 'triangle', 0.2, i * 0.14)),
   lose: () => [440, 370, 311, 247].forEach((f, i) => tone(f, f * 0.98, 0.35, 'triangle', 0.18, i * 0.18)),
   pop: () => tone(800, 1300, 0.06, 'sine', 0.1),
+  cluck: () => { tone(900, 700, 0.06, 'square', 0.04); tone(1000, 760, 0.06, 'square', 0.04, 0.09); tone(850, 640, 0.08, 'square', 0.04, 0.18); },
+  hen: () => SFX.cluck(), cow: () => { tone(150, 110, 0.6, 'sawtooth', 0.07); tone(160, 100, 0.5, 'triangle', 0.06, 0.05); },
+  sheep: () => { tone(420, 380, 0.5, 'sawtooth', 0.05); tone(440, 360, 0.45, 'square', 0.025, 0.02); },
+  pig: () => { tone(260, 180, 0.12, 'sawtooth', 0.07); tone(240, 160, 0.14, 'sawtooth', 0.06, 0.14); },
+  buzz: () => { tone(220, 230, 0.4, 'sawtooth', 0.025); noise(0.35, 0.02, 3000); },
   ach: () => { tone(784, 784, 0.12, 'triangle', 0.2); tone(1175, 1175, 0.3, 'triangle', 0.2, 0.12); },
 };
-const NOTES = [0, 2, 4, 7, 9, 12, 9, 7, 4, 2, 4, 7, 4, 2, 0, -3];
+const CHORDS_MAJ = [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]];
+const CHORDS_MIN = [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -2, 2]];
+const ROOTS = [261.6, 293.7, 246.9, 329.6]; let theme = 0, step = 0;
+const MEL = [0, 2, 4, 2, 5, 4, 2, 0];
+function note(f: number, dur: number, vol: number, type: OscillatorType = 'triangle') {
+  if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
 function startMusic() {
-  if (musicTimer || !ac) return; let i = 0;
+  if (musicTimer || !ac) return;
   musicTimer = window.setInterval(() => {
     if (!save.music || !ac || document.hidden) return;
-    const f = 261.6 * Math.pow(2, NOTES[i % NOTES.length] / 12); i++;
-    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.5);
-  }, 420);
+    const ch = (theme === 2 ? CHORDS_MIN : CHORDS_MAJ)[Math.floor(step / 8) % 4], k = step % 8, root = ROOTS[theme] || 261.6, hz = (n: number) => root * Math.pow(2, n / 12);
+    if (k === 0 || k === 4) note(hz(ch[0] - 12), 0.7, 0.07, 'sine');
+    note(hz(ch[[0, 1, 2, 1, 2, 1, 0, 1][k]]), 0.35, 0.03);
+    if (k % 2 === 0 && (Math.floor(step / 8) % 2 === 1)) note(hz(12 + ch[MEL[k] % 3] + (MEL[k] > 2 ? 12 : 0)), 0.4, 0.025, 'square');
+    step++;
+  }, theme === 2 ? 360 : 300);
 }
 export const audio = {
   unlock() {
@@ -52,5 +66,6 @@ export const audio = {
   },
   play(n: string) { try { SFX[n]?.(); } catch { /* ignore */ } },
   toggleSound() { save.sound = !save.sound; persist(); },
+  setTheme(t: number) { theme = t; if (musicTimer) { clearInterval(musicTimer); musicTimer = null; startMusic(); } },
   toggleMusic() { save.music = !save.music; persist(); },
 };

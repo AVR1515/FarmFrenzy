@@ -265,10 +265,13 @@ const PAL = [
   { a: '#93d664', b: '#6db748', blades: ['#5aa63c', '#a6e775', '#4a9334'], dirt: '#b99b66' },
   { a: '#d6c265', b: '#b09d45', blades: ['#8d7f2f', '#e6d27a', '#b88a35'], dirt: '#a98a5a' },
   { a: '#f1f7fb', b: '#cbdde9', blades: ['#b4cddb', '#ffffff', '#9ebbca'], dirt: '#b9b0a2' },
+  { a: '#f6e3a6', b: '#e0c47c', blades: ['#c8a85a', '#fff0bf', '#b8964a'], dirt: '#cfa86c' },
 ];
 function tree(c: C, x: number, y: number, s: number, theme: number, r: () => number) {
   shadow(c, x + 8 * s, y, 34 * s, 9 * s, 0.25);
   c.fillStyle = '#6b4423'; rr(c, x - 6 * s, y - 40 * s, 12 * s, 42 * s, 3); c.fill();
+  if (theme === 3) { c.strokeStyle = '#8a5a2e'; c.lineWidth = 9 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 18 * s, y - 50 * s, x + 6 * s, y - 100 * s); c.stroke();
+    for (let i = 0; i < 7; i++) { const a = -Math.PI * 0.95 + i * (Math.PI * 0.9 / 6); c.strokeStyle = i % 2 ? '#2f9a4a' : '#3fb85a'; c.lineWidth = 7 * s; c.beginPath(); c.moveTo(x + 6 * s, y - 100 * s); c.quadraticCurveTo(x + 6 * s + Math.cos(a) * 30 * s, y - 100 * s + Math.sin(a) * 40 * s - 10 * s, x + 6 * s + Math.cos(a) * 58 * s, y - 100 * s + Math.sin(a) * 28 * s + 26 * s); c.stroke(); } return; }
   if (theme === 2) { for (let i = 0; i < 4; i++) { const w = (44 - i * 8) * s, yy = y - (36 + i * 22) * s; c.fillStyle = lg(c, x - w, yy, x + w, yy, [[0, '#2d5d46'], [0.5, '#3f8062'], [1, '#26503d']]);
       c.beginPath(); c.moveTo(x - w, yy); c.lineTo(x, yy - 38 * s); c.lineTo(x + w, yy); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.moveTo(x - w * 0.6, yy - 14 * s); c.lineTo(x, yy - 38 * s); c.lineTo(x + w * 0.6, yy - 14 * s); c.quadraticCurveTo(x, yy - 8 * s, x - w * 0.6, yy - 14 * s); c.fill(); } return; }
   const cols = theme === 1 ? ['#c9561f', '#e8892f', '#a8401a'] : ['#2f8a3a', '#4cae4e', '#256e30'];
@@ -292,13 +295,14 @@ export function makeGround(theme: number): HTMLCanvasElement {
     c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 2, y - 4, x + (r() - 0.5) * 6, y - 5 - r() * 4); c.stroke(); }
   c.globalAlpha = 1;
   // estanque
-  c.fillStyle = theme === 2 ? '#c8d8e2' : '#bba37a'; ell(c, 905, 575, 128, 56); c.fill();
-  c.fillStyle = lg(c, 0, 530, 0, 620, [[0, theme === 2 ? '#a8d4ea' : '#5fb6ea'], [1, theme === 2 ? '#7fb4d4' : '#2f86c6']]); ell(c, 905, 576, 116, 46); c.fill();
+  c.fillStyle = theme === 2 ? '#c8d8e2' : theme === 3 ? '#fff0c0' : '#bba37a'; ell(c, 905, 575, 128, 56); c.fill();
+  c.fillStyle = lg(c, 0, 530, 0, 620, [[0, theme === 2 ? '#a8d4ea' : theme === 3 ? '#7fe8e0' : '#5fb6ea'], [1, theme === 2 ? '#7fb4d4' : theme === 3 ? '#1fa8b8' : '#2f86c6']]); ell(c, 905, 576, 116, 46); c.fill();
   c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 2; ell(c, 880, 570, 40, 11); c.stroke(); ell(c, 940, 585, 26, 7); c.stroke();
   // flores / hojas / piedras
   for (let i = 0; i < 90; i++) { const x = 40 + r() * (W - 80), y = 120 + r() * 560; if ((x > 1050 && y > 150 && y < 600) || (x < 300 && y > 480)) continue;
     if (theme === 0) { c.fillStyle = ['#fff', '#ffd23f', '#ff8fb3', '#c8a2ff'][i % 4]; c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill(); c.fillStyle = '#f4a31b'; c.beginPath(); c.arc(x, y, 1.2, 0, TAU); c.fill(); }
     else if (theme === 1) { c.fillStyle = ['#d9622a', '#e8a22f', '#b5431c'][i % 3]; ell(c, x, y, 5, 3, r() * 3); c.fill(); }
+    else if (theme === 3) { c.fillStyle = i % 2 ? '#fff' : '#ffb8c8'; ell(c, x, y, 5, 3.5, r() * 3); c.fill(); c.strokeStyle = 'rgba(150,100,70,.5)'; c.lineWidth = 1; c.stroke(); }
     else { c.fillStyle = 'rgba(255,255,255,.9)'; ell(c, x, y, 9, 4); c.fill(); } }
   for (let i = 0; i < 12; i++) { const x = 330 + r() * 650, y = 260 + r() * 360; c.fillStyle = '#9a9a98'; ell(c, x, y, 9 + r() * 6, 6); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; ell(c, x - 2, y - 2, 4, 2); c.fill(); }
   // valla superior y árboles
@@ -307,7 +311,7 @@ export function makeGround(theme: number): HTMLCanvasElement {
   for (const [x, y, s] of [[40, 200, 1], [30, 330, 1.15], [48, 450, 0.95], [700, 120, 0.8], [880, 118, 0.85], [1000, 120, 0.8], [1250, 640, 1.1], [1230, 700, 0.9], [420, 118, 0.85], [300, 120, 0.8]] as [number, number, number][]) tree(c, x, y, s, theme, r);
   // matas grandes y arbustos
   for (let i = 0; i < 34; i++) { const x = 30 + r() * (W - 60), y = 140 + r() * 540; if ((x > 1040 && y > 150 && y < 610) || (x < 310 && y > 470) || (x > 560 && x < 720 && y < 260)) continue;
-    shadow(c, x + 3, y + 3, 16, 5, 0.18); for (let k = -3; k <= 3; k++) { c.strokeStyle = ['#3d8f34', '#56b04a', '#2f7a2c'][(k + 3) % 3]; if (theme) c.strokeStyle = theme === 2 ? ['#9fbccb', '#dbe9f1', '#86a8ba'][(k + 3) % 3] : ['#a08a34', '#c9b45a', '#8a7228'][(k + 3) % 3]; c.lineWidth = 3.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + k * 3, y); c.quadraticCurveTo(x + k * 5, y - 10, x + k * 7, y - 16 - Math.abs(k) * -2); c.stroke(); } }
+    shadow(c, x + 3, y + 3, 16, 5, 0.18); for (let k = -3; k <= 3; k++) { c.strokeStyle = ['#3d8f34', '#56b04a', '#2f7a2c'][(k + 3) % 3]; if (theme) c.strokeStyle = theme === 2 ? ['#9fbccb', '#dbe9f1', '#86a8ba'][(k + 3) % 3] : theme === 3 ? ['#6ab04a', '#9bd062', '#4f9a38'][(k + 3) % 3] : ['#a08a34', '#c9b45a', '#8a7228'][(k + 3) % 3]; c.lineWidth = 3.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + k * 3, y); c.quadraticCurveTo(x + k * 5, y - 10, x + k * 7, y - 16 - Math.abs(k) * -2); c.stroke(); } }
   for (const [x, y, s2] of [[330, 660, 1], [690, 690, 0.9], [980, 250, 0.9], [60, 600, 1.1]] as [number, number, number][]) { shadow(c, x + 4, y + 6, 36 * s2, 10 * s2, 0.22);
     for (let k = 0; k < 5; k++) { const bx = x + (k - 2) * 15 * s2, by = y - (k % 2) * 8 * s2; c.fillStyle = rg(c, bx - 5, by - 8, 2, 24 * s2, [[0, theme === 2 ? '#e8f2f6' : theme === 1 ? '#c9a23a' : '#5fc050'], [1, theme === 2 ? '#8fb0c0' : theme === 1 ? '#8a6a20' : '#2b7a2c']]); c.beginPath(); c.arc(bx, by, 19 * s2, 0, TAU); c.fill(); } }
   // luz solar cálida desde arriba-izquierda
