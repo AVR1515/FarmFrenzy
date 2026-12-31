@@ -273,7 +273,29 @@ export function makeGround(theme: number): HTMLCanvasElement {
   c.fillStyle = '#8a5a2e'; for (let x = 10; x < W; x += 56) { rr(c, x, 98, 9, 36, 2); c.fill(); }
   c.fillStyle = '#a8713b'; rr(c, 0, 106, W, 7, 2); c.fill(); rr(c, 0, 122, W, 7, 2); c.fill();
   for (const [x, y, s] of [[40, 200, 1], [30, 330, 1.15], [48, 450, 0.95], [700, 120, 0.8], [880, 118, 0.85], [1000, 120, 0.8], [1250, 640, 1.1], [1230, 700, 0.9], [420, 118, 0.85], [300, 120, 0.8]] as [number, number, number][]) tree(c, x, y, s, theme, r);
+  // matas grandes y arbustos
+  for (let i = 0; i < 34; i++) { const x = 30 + r() * (W - 60), y = 140 + r() * 540; if ((x > 1040 && y > 150 && y < 610) || (x < 310 && y > 470) || (x > 560 && x < 720 && y < 260)) continue;
+    shadow(c, x + 3, y + 3, 16, 5, 0.18); for (let k = -3; k <= 3; k++) { c.strokeStyle = ['#3d8f34', '#56b04a', '#2f7a2c'][(k + 3) % 3]; if (theme) c.strokeStyle = theme === 2 ? ['#9fbccb', '#dbe9f1', '#86a8ba'][(k + 3) % 3] : ['#a08a34', '#c9b45a', '#8a7228'][(k + 3) % 3]; c.lineWidth = 3.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + k * 3, y); c.quadraticCurveTo(x + k * 5, y - 10, x + k * 7, y - 16 - Math.abs(k) * -2); c.stroke(); } }
+  for (const [x, y, s2] of [[330, 660, 1], [690, 690, 0.9], [980, 250, 0.9], [60, 600, 1.1]] as [number, number, number][]) { shadow(c, x + 4, y + 6, 36 * s2, 10 * s2, 0.22);
+    for (let k = 0; k < 5; k++) { const bx = x + (k - 2) * 15 * s2, by = y - (k % 2) * 8 * s2; c.fillStyle = rg(c, bx - 5, by - 8, 2, 24 * s2, [[0, theme === 2 ? '#e8f2f6' : theme === 1 ? '#c9a23a' : '#5fc050'], [1, theme === 2 ? '#8fb0c0' : theme === 1 ? '#8a6a20' : '#2b7a2c']]); c.beginPath(); c.arc(bx, by, 19 * s2, 0, TAU); c.fill(); } }
+  // luz solar cálida desde arriba-izquierda
+  c.fillStyle = lg(c, 0, 90, W * 0.8, H, [[0, 'rgba(255,240,170,.28)'], [0.5, 'rgba(255,240,170,.04)'], [1, 'rgba(20,50,90,.16)']]); c.fillRect(0, 0, W, H);
   // viñeta
   c.fillStyle = rg(c, W / 2, H / 2, 300, 820, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(10,30,10,.32)']]); c.fillRect(0, 0, W, H);
   return cv;
+}
+
+// ---------- Contorno suave + escala (sprites con más presencia) ----------
+const BW = 460, BH = 360, K = 1.6, OX = 230, OY = 300;
+let B1: HTMLCanvasElement | null = null, B2: HTMLCanvasElement | null = null;
+export function outlined(c: C, x: number, y: number, s: number, fn: (g: C) => void) {
+  if (!B1) { B1 = document.createElement('canvas'); B2 = document.createElement('canvas'); B1.width = B2!.width = BW; B1.height = B2!.height = BH; }
+  const g1 = B1.getContext('2d')!, g2 = B2!.getContext('2d')!;
+  g1.setTransform(1, 0, 0, 1, 0, 0); g1.clearRect(0, 0, BW, BH); g1.setTransform(K * s, 0, 0, K * s, OX, OY); fn(g1);
+  g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, BW, BH); g2.globalCompositeOperation = 'source-over';
+  const o = 2.6; for (const [dx, dy] of [[-o, 0], [o, 0], [0, -o], [0, o], [-o * .7, -o * .7], [o * .7, -o * .7], [-o * .7, o * .7], [o * .7, o * .7]]) g2.drawImage(B1, dx, dy);
+  g2.globalCompositeOperation = 'source-in'; g2.fillStyle = 'rgba(52,30,12,.92)'; g2.fillRect(0, 0, BW, BH);
+  g2.globalCompositeOperation = 'source-over'; g2.drawImage(B1, 0, 0);
+  // luz de borde superior suave
+  c.drawImage(B2!, x - OX / K, y - OY / K, BW / K, BH / K);
 }

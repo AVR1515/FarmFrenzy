@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+const errs = []; p.on('pageerror', e => errs.push(String(e)));
+await p.goto('http://localhost:4173/'); await p.waitForTimeout(600);
+await p.evaluate(() => { __start(9); const L = __app.level; L.coins = 2000; L.buyPet('dog'); L.buyPet('cat'); });
+for (const [x, y] of [[420, 330], [520, 450], [600, 330], [760, 420], [380, 520]]) await p.mouse.click(x, y);
+await p.evaluate(() => { const L = __app.level; for (let i = 0; i < 260; i++) L.update(0.05); L.predT = 0.01; for (let i = 0; i < 70; i++) L.update(0.05); });
+await p.waitForTimeout(300); await p.screenshot({ path: 'shots/10-estilo-colinas.png' });
+await p.evaluate(() => { __start(2); const L = __app.level; L.tap(500, 400); L.tap(700, 450); for (let i = 0; i < 300; i++) L.update(0.05); }); await p.waitForTimeout(300); await p.screenshot({ path: 'shots/11-estilo-prado.png' });
+await b.close(); console.log(errs.join('\n') || 'no errors');

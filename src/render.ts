@@ -1,7 +1,7 @@
 import { C, W, H, TAU, rr, text, fmtTime } from './util';
 import { Level, Animal } from './game';
 import { ANIMALS, FACTORIES, POS, PRODUCTS, UPG, PET_COST, LevelDef, Prod, UpKey, PRED } from './data';
-import { drawHen, drawCow, drawSheep, drawPred, drawDog, drawCat, drawCage, drawProduct, drawTuft, drawWell, drawBarn, drawTruck, drawFactory, makeGround, shadow } from './art';
+import { outlined, drawHen, drawCow, drawSheep, drawPred, drawDog, drawCat, drawCage, drawProduct, drawTuft, drawWell, drawBarn, drawTruck, drawFactory, makeGround, shadow } from './art';
 import { save, upLevel } from './save';
 import { audio } from './audio';
 import { wood, paper, button, coin, icoBtn, chip, dim, hits, medal as medalFn } from './ui';
@@ -21,10 +21,10 @@ export function renderLevel(c: C, L: Level, t: number, actions: { pause: () => v
   const load: Prod[] = []; for (const k of Object.keys(L.truck.load) as Prod[]) for (let i = 0; i < Math.min(2, L.truck.load[k] || 0); i++) load.push(k);
   d.push({ y: POS.park.y, fn: () => drawTruck(c, L.truck.x, POS.park.y, L.truck.st === 'back' ? -1 : 1, t, L.truck.st !== 'idle', load) });
   for (const a of L.animals) d.push({ y: a.y, fn: () => drawAnimal(c, a) });
-  for (const p of L.preds) d.push({ y: p.y, fn: () => { drawPred(c, p.kind, p.x + (p.stun > 0 ? Math.sin(t * 60) * 3 : 0), p.y, { dir: p.dir, t: p.t, walk: p.stun <= 0, eat: false, seed: 1 });
+  for (const p of L.preds) d.push({ y: p.y, fn: () => { outlined(c, p.x + (p.stun > 0 ? Math.sin(t * 60) * 3 : 0), p.y, 1.1, g => drawPred(g, p.kind, 0, 0, { dir: p.dir, t: p.t, walk: p.stun <= 0, eat: false, seed: 1 }));
     const need = PRED[p.kind].need; for (let i = 0; i < need; i++) { c.fillStyle = i < p.hits ? '#ff5a4a' : 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(p.x - (need - 1) * 6 + i * 12, p.y - 92, 4, 0, TAU); c.fill(); } } });
   for (const g of L.cages) d.push({ y: g.y, fn: () => { drawCage(c, g.kind, g.x, g.y, g.t); const b = Math.sin(g.t * 5) * 4; c.fillStyle = '#ffe27a'; c.beginPath(); c.moveTo(g.x, g.y - 130 + b); c.lineTo(g.x - 10, g.y - 146 + b); c.lineTo(g.x + 10, g.y - 146 + b); c.fill(); } });
-  for (const p of L.pets) d.push({ y: p.y, fn: () => (p.kind === 'dog' ? drawDog : drawCat)(c, p.x, p.y, { dir: p.dir, t: p.t, walk: Math.hypot(p.tx - p.x, p.ty - p.y) > 8, eat: false, seed: 1 }) });
+  for (const p of L.pets) d.push({ y: p.y, fn: () => outlined(c, p.x, p.y, 1.25, g => (p.kind === 'dog' ? drawDog : drawCat)(g, 0, 0, { dir: p.dir, t: p.t, walk: Math.hypot(p.tx - p.x, p.ty - p.y) > 8, eat: false, seed: 1 })) });
   d.sort((a, b) => a.y - b.y); for (const o of d) o.fn();
   for (const it of L.items) { const s = it.fly > 0 ? 1 - it.fly * 0.4 : Math.min(1, it.pop * 1.2) * (1 + Math.max(0, 1 - it.pop) * 0.4);
     const blink = it.age > 22 && Math.floor(it.age * 5) % 2; if (blink) continue; const hop = it.fly > 0 ? 0 : Math.abs(Math.sin(it.pop * 3.14)) * -16 * (1 - it.pop);
@@ -40,8 +40,9 @@ export function renderLevel(c: C, L: Level, t: number, actions: { pause: () => v
 }
 function drawAnimal(c: C, a: Animal) {
   const o = { dir: a.dir, t: a.t, walk: a.st === 'walk', eat: a.st === 'eat', seed: a.seed };
-  (a.kind === 'hen' ? drawHen : a.kind === 'cow' ? drawCow : drawSheep)(c, a.x, a.y, o);
-  const top = a.kind === 'cow' ? 112 : a.kind === 'sheep' ? 78 : 66;
+  const sc = a.kind === 'hen' ? 1.3 : a.kind === 'cow' ? 1.1 : 1.2;
+  outlined(c, a.x, a.y, sc, g => (a.kind === 'hen' ? drawHen : a.kind === 'cow' ? drawCow : drawSheep)(g, 0, 0, o));
+  const top = (a.kind === 'cow' ? 112 : a.kind === 'sheep' ? 78 : 66) * sc;
   if (a.hunger < 0.35) { c.fillStyle = a.hunger <= 0 && Math.floor(a.t * 4) % 2 ? '#ff3a2a' : '#ffb02a'; c.beginPath(); c.arc(a.x, a.y - top, 10, 0, TAU); c.fill(); text(c, '!', a.x, a.y - top + 7, 18, '#fff', 'center', null); }
 }
 function upgradeBadges(c: C, L: Level) {
