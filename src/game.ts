@@ -1,5 +1,5 @@
 import { rand, clamp } from './util';
-import { LEVELS, ANIMALS, FACTORIES, PRODUCTS, POS, PRED, PET_COST, UPG, WELL_REFILL, TRUCK_TIME, FAC_TIME, LevelDef, Prod, AnimalKind, FacKind, PredKind, UpKey } from './data';
+import { PLURAL, LEVELS, ANIMALS, FACTORIES, PRODUCTS, POS, PRED, PET_COST, UPG, WELL_REFILL, TRUCK_TIME, FAC_TIME, LevelDef, Prod, AnimalKind, FacKind, PredKind, UpKey } from './data';
 import { save, persist, upLevel } from './save';
 import { audio } from './audio';
 import { checkAch } from './ach';
@@ -143,7 +143,7 @@ export class Level {
   tapFactory(f: Factory) {
     const d = FACTORIES[f.kind], cap = UPG[f.kind].levels[upLevel(f.kind)], room = cap - f.queue, n = Math.min(this.stock[d.input], room);
     if (room <= 0) { this.float(d.x, d.y - 100, 'Cola llena', '#ffd9a0'); audio.play('error'); return; }
-    if (n <= 0) { this.float(d.x, d.y - 100, `Sin ${PRODUCTS[d.input].name.toLowerCase()}s`, '#ffb0a0'); audio.play('error'); return; }
+    if (n <= 0) { this.float(d.x, d.y - 100, `Sin ${PLURAL[d.input]}`, '#ffb0a0'); audio.play('error'); return; }
     this.stock[d.input] -= n; f.queue += n; this.tutFed = true; audio.play('pop'); this.burst(d.x, d.y - 20, '#fff2b0', 8, 70, 80);
   }
   stageToggle(k: Prod) {

@@ -9,8 +9,10 @@ export function mulberry(seed: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 export function rr(c: C, x: number, y: number, w: number, h: number, r: number) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+import { tr } from './i18n';
 export function text(c: C, s: string, x: number, y: number, size: number, fill = '#fff', align: CanvasTextAlign = 'left',
   stroke: string | null = 'rgba(55,30,8,.9)', weight = 800) {
+  s = tr(s);
   c.font = `${weight} ${size}px "Trebuchet MS","Segoe UI",system-ui,sans-serif`;
   c.textAlign = align; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
   if (stroke) { c.strokeStyle = stroke; c.lineWidth = Math.max(2, size / 5); c.strokeText(s, x, y); }

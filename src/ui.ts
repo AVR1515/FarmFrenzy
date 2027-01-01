@@ -1,5 +1,6 @@
 import { C, W, H, TAU, rr, text } from './util';
 import { toasts } from './ach';
+import { tr } from './i18n';
 import type { Prod } from './data';
 import { drawProduct } from './art';
 
@@ -59,6 +60,6 @@ export function chip(c: C, p: Prod, have: number, need: number, x: number, y: nu
 }
 export function drawToasts(c: C, dt: number, y0 = 92) {
   for (let i = toasts.length - 1; i >= 0; i--) { const t = toasts[i]; t.t += dt; if (t.t > 3.2) { toasts.splice(i, 1); continue; } }
-  toasts.slice(0, 3).forEach((t, i) => { const a = Math.min(1, t.t * 4, (3.2 - t.t) * 3), y = y0 + i * 44, x = W - 320 + (1 - a) * 40; c.globalAlpha = a; wood(c, x, y, 300, 36, 12); text(c, t.s.length > 27 ? t.s.slice(0, 26) + '…' : t.s, x + 150, y + 25, 17, '#fff6d0', 'center'); c.globalAlpha = 1; });
+  toasts.slice(0, 3).forEach((t, i) => { const a = Math.min(1, t.t * 4, (3.2 - t.t) * 3), y = y0 + i * 44, x = W - 320 + (1 - a) * 40; c.globalAlpha = a; wood(c, x, y, 300, 36, 12); text(c, tr(t.s).length > 27 ? tr(t.s).slice(0, 26) + '…' : t.s, x + 150, y + 25, 17, '#fff6d0', 'center'); c.globalAlpha = 1; });
 }
 export function dim(c: C, a = 0.55) { c.fillStyle = `rgba(10,25,10,${a})`; c.fillRect(0, 0, W, H); hits.push({ x: 0, y: 0, w: W, h: H, fn: () => {} }); }

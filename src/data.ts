@@ -44,32 +44,33 @@ export interface LevelDef {
 const L = (id: number, name: string, theme: number, startCoins: number, start: LevelDef['start'], animals: AnimalKind[],
   factories: FacKind[], preds: PredKind[], pets: ('dog' | 'cat')[], goals: LevelDef['goals'], medals: [number, number, number], hint?: string): LevelDef =>
   ({ id, episode: theme, name, theme, startCoins, start, animals, factories, preds, predStart: 50, predEvery: 55, pets, goals, medals, hint });
+export const PLURAL: Record<Prod, string> = { egg: 'huevos', milk: 'botellas de leche', wool: 'ovillos de lana', cake: 'pasteles', cheese: 'quesos', cloth: 'rollos de tela', truffle: 'trufas', honey: 'frascos de miel' };
 export const EPISODES = ['Prado Verde', 'Colinas Doradas', 'Valle Nevado', 'Costa Soleada'];
 export const LEVELS: LevelDef[] = [
-  L(1, 'Primeros huevos', 0, 100, { hen: 2 }, ['hen'], [], [], [], { items: { egg: 20 } }, [110, 170, 240], 'Toca el campo para plantar pasto. Toca los huevos para guardarlos y el almacén para vender.'),
-  L(2, 'Más gallinas', 0, 150, { hen: 2 }, ['hen'], [], [], [], { coins: 500 }, [130, 190, 270], 'Compra más gallinas arriba. Toca el pozo cuando se quede sin agua.'),
-  L(3, 'La vaca Lola', 0, 200, { hen: 2 }, ['hen', 'cow'], [], [], [], { items: { egg: 20, milk: 10 } }, [170, 230, 320]),
-  L(4, 'Hora del pastel', 0, 250, { hen: 3 }, ['hen', 'cow'], ['bakery'], [], [], { items: { cake: 10, milk: 8 } }, [180, 250, 340], 'Toca la panadería para llevarle huevos del almacén.'),
-  L(5, 'Visita nocturna', 0, 300, { hen: 3, cow: 1 }, ['hen', 'cow'], ['bakery'], ['wolf'], ['dog'], { coins: 1300 }, [210, 290, 400], 'Toca al lobo varias veces para encerrarlo. El perro ayuda.'),
-  L(6, 'Lana dorada', 1, 300, { hen: 3, cow: 1 }, ['hen', 'cow', 'sheep'], [], [], [], { items: { wool: 10, milk: 10 } }, [200, 280, 380]),
-  L(7, 'Quesería', 1, 300, { hen: 2, cow: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy'], [], [], { items: { cheese: 8, cake: 8 } }, [230, 310, 420]),
-  L(8, 'El gato listo', 1, 350, { hen: 3, cow: 2 }, ['hen', 'cow', 'sheep'], ['dairy'], ['wolf'], ['dog', 'cat'], { coins: 2600 }, [260, 350, 470], 'El gato recoge productos del suelo por ti.'),
-  L(9, 'El telar', 1, 400, { hen: 3, cow: 2, sheep: 1 }, ['hen', 'cow', 'sheep'], ['loom'], ['wolf'], ['dog'], { items: { cloth: 8, egg: 20 } }, [270, 360, 480]),
-  L(10, 'Gran mercado', 1, 450, { hen: 3, cow: 2, sheep: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf'], ['dog', 'cat'], { items: { cake: 12, cheese: 10, cloth: 8 } }, [320, 420, 560]),
-  L(11, 'Llegó el oso', 2, 500, { hen: 3, cow: 2, sheep: 1 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['bear'], ['dog'], { coins: 4200 }, [340, 450, 600], 'El oso es fuerte: necesita más toques.'),
-  L(12, 'Ventisca', 2, 500, { hen: 4, cow: 2, sheep: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { items: { cheese: 15, cloth: 12 } }, [380, 500, 650]),
-  L(13, 'Banquete invernal', 2, 600, { hen: 4, cow: 3, sheep: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { items: { cake: 20, cheese: 15, cloth: 10 } }, [420, 540, 700]),
-  L(14, 'Granja millonaria', 2, 600, { hen: 4, cow: 3, sheep: 3 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 7000 }, [450, 580, 750]),
-  L(15, 'Campeón del valle', 2, 700, { hen: 5, cow: 3, sheep: 3 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 8000, items: { cake: 20, cheese: 20, cloth: 15 } }, [520, 660, 850]),
-  L(16, 'Brisa marina', 3, 700, { hen: 4, cow: 3, sheep: 3, pig: 1 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { items: { cake: 20, cheese: 15, cloth: 12, truffle: 6 } }, [500, 650, 820], 'Nuevo episodio: la costa. ¡Todo lo aprendido cuenta!'),
-  L(17, 'Marea alta', 3, 700, { hen: 4, cow: 3, sheep: 3, pig: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 9500 }, [520, 680, 880]),
-  L(18, 'Mercado del puerto', 3, 800, { hen: 5, cow: 3, sheep: 3, pig: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { items: { cheese: 25, cloth: 20, honey: 15 } }, [560, 720, 920]),
-  L(19, 'Tormenta tropical', 3, 800, { hen: 5, cow: 4, sheep: 3, pig: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 12000, items: { truffle: 10 } }, [600, 780, 980]),
-  L(20, 'Rey de la granja', 3, 900, { hen: 5, cow: 4, sheep: 4, pig: 3 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 14000, items: { cake: 30, cheese: 25, cloth: 20, truffle: 10, honey: 15 } }, [700, 900, 1150]),
+  L(1, 'Primeros huevos', 0, 100, { hen: 2 }, ['hen'], [], [], [], { items: { egg: 20 } }, [110, 160, 230], 'Toca el campo para plantar pasto. Toca los huevos para guardarlos y el almacén para vender.'),
+  L(2, 'Más gallinas', 0, 150, { hen: 2 }, ['hen'], [], [], [], { coins: 500 }, [200, 290, 420], 'Compra más gallinas arriba. Toca el pozo cuando se quede sin agua.'),
+  L(3, 'La vaca Lola', 0, 200, { hen: 2 }, ['hen', 'cow'], [], [], [], { items: { egg: 20, milk: 10 } }, [340, 490, 720]),
+  L(4, 'Hora del pastel', 0, 250, { hen: 3 }, ['hen', 'cow'], ['bakery'], [], [], { items: { cake: 10, milk: 8 } }, [230, 320, 480], 'Toca la panadería para llevarle huevos del almacén.'),
+  L(5, 'Visita nocturna', 0, 300, { hen: 3, cow: 1 }, ['hen', 'cow'], ['bakery'], ['wolf'], ['dog'], { coins: 1300 }, [300, 430, 640], 'Toca al lobo varias veces para encerrarlo. El perro ayuda.'),
+  L(6, 'Lana dorada', 1, 300, { hen: 3, cow: 1 }, ['hen', 'cow', 'sheep'], [], [], [], { items: { wool: 10, milk: 10 } }, [340, 490, 720]),
+  L(7, 'Quesería', 1, 300, { hen: 2, cow: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy'], [], [], { items: { cheese: 8, cake: 8 } }, [120, 170, 260]),
+  L(8, 'El gato listo', 1, 350, { hen: 3, cow: 2 }, ['hen', 'cow', 'sheep'], ['dairy'], ['wolf'], ['dog', 'cat'], { coins: 2600 }, [250, 360, 530], 'El gato recoge productos del suelo por ti.'),
+  L(9, 'El telar', 1, 400, { hen: 3, cow: 2, sheep: 1 }, ['hen', 'cow', 'sheep'], ['loom'], ['wolf'], ['dog'], { items: { cloth: 10, egg: 30 } }, [190, 270, 400]),
+  L(10, 'Gran mercado', 1, 450, { hen: 3, cow: 2, sheep: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf'], ['dog', 'cat'], { items: { cake: 16, cheese: 14, cloth: 12 } }, [160, 230, 340]),
+  L(11, 'Llegó el oso', 2, 500, { hen: 3, cow: 2, sheep: 1 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['bear'], ['dog'], { coins: 5500 }, [220, 310, 460], 'El oso es fuerte: necesita más toques.'),
+  L(12, 'Ventisca', 2, 500, { hen: 4, cow: 2, sheep: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { items: { cheese: 22, cloth: 18 } }, [260, 370, 550]),
+  L(13, 'Banquete invernal', 2, 600, { hen: 4, cow: 3, sheep: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { items: { cake: 28, cheese: 22, cloth: 16 } }, [270, 390, 580]),
+  L(14, 'Granja millonaria', 2, 600, { hen: 4, cow: 3, sheep: 3 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 11000 }, [270, 390, 580]),
+  L(15, 'Campeón del valle', 2, 700, { hen: 5, cow: 3, sheep: 3 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 11000, items: { cake: 26, cheese: 26, cloth: 20 } }, [260, 370, 550]),
+  L(16, 'Brisa marina', 3, 700, { hen: 4, cow: 3, sheep: 3, pig: 1 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { items: { cake: 28, cheese: 24, cloth: 18, truffle: 9 } }, [290, 410, 610], 'Nuevo episodio: la costa. ¡Todo lo aprendido cuenta!'),
+  L(17, 'Marea alta', 3, 700, { hen: 4, cow: 3, sheep: 3, pig: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 15000 }, [360, 520, 760]),
+  L(18, 'Mercado del puerto', 3, 800, { hen: 5, cow: 3, sheep: 3, pig: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { items: { cheese: 35, cloth: 28, honey: 18 } }, [390, 560, 830]),
+  L(19, 'Tormenta tropical', 3, 800, { hen: 5, cow: 4, sheep: 3, pig: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 19000, items: { truffle: 14 } }, [420, 600, 890]),
+  L(20, 'Rey de la granja', 3, 900, { hen: 5, cow: 4, sheep: 4, pig: 3 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 24000, items: { cake: 40, cheese: 35, cloth: 28, truffle: 14, honey: 20 } }, [490, 700, 1040]),
 ];
 
 LEVELS.forEach(l => { if (l.id >= 7) l.hive = true; if (l.id >= 12) { l.animals = [...l.animals, 'pig']; l.start = { ...l.start, pig: 1 }; } });
-LEVELS[8].goals.items!.honey = 6; LEVELS[12].goals.items!.truffle = 6; LEVELS[14].goals.items!.honey = 10;
+LEVELS[8].goals.items!.honey = 8; LEVELS[12].goals.items!.truffle = 9; LEVELS[14].goals.items!.honey = 12;
 LEVELS[4].predStart = 22; LEVELS[11].hint = 'Nuevo: el cerdo produce trufas. La colmena produce miel sola.'; LEVELS[6].hint = 'Nuevo: la colmena produce miel sola. ¡Recógela!';
 export const makeEndless = (): LevelDef => ({ id: 99, episode: 0, name: 'Modo infinito', theme: Math.floor(Math.random() * 3), startCoins: 600, start: { hen: 3, cow: 1 },
   animals: ['hen', 'cow', 'sheep', 'pig'], factories: ['bakery', 'dairy', 'loom'], preds: ['wolf', 'bear'], predStart: 40, predEvery: 50, pets: ['dog', 'cat'],

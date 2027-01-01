@@ -3,6 +3,7 @@ import { LEVELS, EPISODES } from './data';
 import { save } from './save';
 import { makeMapGround, drawProp, PropKind, cloud } from './art';
 import { wood, medal, icoBtn, button, hits } from './ui';
+import { tr } from './i18n';
 import { STICKERS, drawSticker, stickerCount } from './stickers';
 
 export const REG = 1025, WORLD = REG * 4, N = LEVELS.length;
@@ -67,7 +68,7 @@ export function drawMap(c: C, t: number, dt: number, act: { back: () => void; ac
     if (locked) { c.fillStyle = '#3a3a3a'; rr(c, -12, -2, 24, 18, 3); c.fill(); c.strokeStyle = '#3a3a3a'; c.lineWidth = 4.5; c.beginPath(); c.arc(0, -4, 8, Math.PI, 0); c.stroke(); }
     else text(c, String(id), 0, 12, 34, '#fff', 'center', '#8a4a10');
     c.restore();
-    if (!locked) { wood(c, x - 50, y + 46, 100, 24, 8); text(c, LEVELS[i].name.length > 15 ? LEVELS[i].name.slice(0, 14) + '…' : LEVELS[i].name, x, y + 63, 12, '#fff6d0', 'center', null, 700); }
+    if (!locked) { wood(c, x - 50, y + 46, 100, 24, 8); text(c, tr(LEVELS[i].name).length > 15 ? tr(LEVELS[i].name).slice(0, 14) + '…' : LEVELS[i].name, x, y + 63, 12, '#fff6d0', 'center', null, 700); }
     if (m) { for (let k = 0; k < 3; k++) { c.fillStyle = k < m ? '#ffd23f' : 'rgba(0,0,0,.4)'; c.strokeStyle = '#7a4a10'; c.lineWidth = 1.5; c.beginPath(); for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rad = q % 2 ? 4 : 9; c.lineTo(x - 20 + k * 20 + Math.cos(a) * rad, y - 52 + Math.sin(a) * rad + (k === 1 ? -4 : 0)); } c.closePath(); c.fill(); c.stroke(); } }
     if (isCur) { const by = -66 - Math.abs(Math.sin(t * 5)) * 12; c.fillStyle = '#ff5a3a'; c.strokeStyle = '#7a1a0a'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y + by + 24); c.lineTo(x - 15, y + by); c.lineTo(x + 15, y + by); c.closePath(); c.fill(); c.stroke(); }
     if (!locked && !act.sel) hits.push({ x: x - 44, y: y - 44, w: 88, h: 92, fn: () => act.pick(id), up: true }); }

@@ -9,6 +9,7 @@ import { resetHits, pressAt, hot, button, wood, paper, medal, icoBtn, dim, drawT
 import { drawHen, drawCow, drawSheep, drawProduct, drawBarn, drawWell, drawPig, cloud } from './art';
 import { cam, drawMap, centerOn, clampCam, WORLD } from './map';
 import { STICKERS, drawSticker, stickerCount } from './stickers';
+import { toggleLang, lang, tr } from './i18n';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement; const ctx = canvas.getContext('2d')!;
 function resize() { const dpr = Math.min(window.devicePixelRatio || 1, 3); canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); }
@@ -62,9 +63,10 @@ function titleScreen(c: C, t: number) {
   text(c, 'GRANJITA', 640, 168 + bob, 94, '#ffe27a', 'center', '#5a2f0e'); wood(c, 420, 186 + bob, 440, 56, 14); text(c, 'EXPRESS', 640, 230 + bob, 48, '#fff6d0', 'center', '#5a2f0e');
   drawProduct(c, 'egg', 350, 130 + bob, 2.2); drawProduct(c, 'milk', 930, 130 + bob, 2.2);
   button(c, 'Jugar', 500, 320, 280, 88, () => go('map'), { color: 'green', size: 44 });
-  button(c, 'Logros', 380, 430, 160, 54, () => { app.back = 'title'; go('ach'); }, { color: 'wood', size: 20 });
-  button(c, 'Stickers', 560, 430, 160, 54, () => { app.back = 'title'; go('album'); }, { color: 'wood', size: 20, sub: `${stickerCount()}/${STICKERS.length}` });
-  button(c, save.sound ? 'Sonido: Sí' : 'Sonido: No', 740, 430, 160, 54, () => audio.toggleSound(), { color: 'wood', size: 18 });
+  button(c, 'Logros', 300, 430, 160, 54, () => { app.back = 'title'; go('ach'); }, { color: 'wood', size: 20 });
+  button(c, 'Stickers', 470, 430, 160, 54, () => { app.back = 'title'; go('album'); }, { color: 'wood', size: 20, sub: `${stickerCount()}/${STICKERS.length}` });
+  button(c, save.sound ? 'Sonido: Sí' : 'Sonido: No', 640, 430, 160, 54, () => audio.toggleSound(), { color: 'wood', size: 18 });
+  button(c, lang() === 'en' ? 'Language: EN' : 'Idioma: ES', 810, 430, 170, 54, () => toggleLang(), { color: 'wood', size: 18 });
   const standalone = (navigator as any).standalone || matchMedia('(display-mode: standalone)').matches;
   if (!standalone) text(c, 'Instalar: iPhone/iPad → Compartir → Añadir a pantalla de inicio · Windows → icono de instalar de Edge/Chrome', 640, 692, 17, '#fff', 'center', 'rgba(0,0,0,.7)', 700);
 }
@@ -100,7 +102,7 @@ function albumScreen(c: C, t: number) {
   paper(c, 50, 96, 1180, 586);
   STICKERS.forEach((s, i) => { const col = i % 7, row = Math.floor(i / 7), cx = 150 + col * 163, cy = 175 + row * 142; const st = s; void st;
     drawSticker(c, s, cx, cy, 44); text(c, s.level ? `${s.level}. ${s.name}` : s.name, cx, cy + 66, 14, '#5a3a1a', 'center', null, 700);
-    const sc = s.level ? (save.medals[s.level] || 0) : (save.ach['s_' + s.id] ? 1 : 0); if (!sc && !s.level && s.hint) text(c, s.hint.length > 24 ? s.hint.slice(0, 23) + '…' : s.hint, cx, cy + 82, 11, '#8a6a3a', 'center', null, 600); });
+    const sc = s.level ? (save.medals[s.level] || 0) : (save.ach['s_' + s.id] ? 1 : 0); if (!sc && !s.level && s.hint) text(c, tr(s.hint).length > 24 ? tr(s.hint).slice(0, 23) + '…' : s.hint, cx, cy + 82, 11, '#8a6a3a', 'center', null, 600); });
   void t;
 }
 function playScreen(c: C, t: number) {
@@ -109,7 +111,7 @@ function playScreen(c: C, t: number) {
   if (L.paused && L.state === 'play') pauseMenu(c, L, { resume: () => { L.paused = false; }, retry: () => restart(L), map: () => go('map') });
 }
 function dailyBonus() { const today = new Date().toDateString(); if (save.daily !== today) { save.daily = today; save.bonus = Math.min(300, save.bonus + 100); persist(); toast('🎁 Bono diario: +100 monedas en tu próximo nivel'); } }
-dailyBonus(); checkAch();
+dailyBonus(); checkAch(); document.documentElement.lang = lang(); if (lang() === 'en') { const r = document.getElementById('rot'); if (r) r.innerHTML = '<b>📱</b>Rotate your device to landscape to play'; }
 
 let last = performance.now();
 function frame(now: number) {

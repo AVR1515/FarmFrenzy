@@ -1,6 +1,6 @@
 import { C, W, H, TAU, rr, text, fmtTime } from './util';
 import { Level, Animal } from './game';
-import { LEVELS, ANIMALS, FACTORIES, POS, PRODUCTS, UPG, PET_COST, LevelDef, Prod, UpKey, PRED } from './data';
+import { PLURAL, LEVELS, ANIMALS, FACTORIES, POS, PRODUCTS, UPG, PET_COST, LevelDef, Prod, UpKey, PRED } from './data';
 import { outlined, drawPig, drawHive, drawCrate, drawHen, drawCow, drawSheep, drawPred, drawDog, drawCat, drawCage, drawProduct, drawTuft, drawWell, drawBarn, drawTruck, drawFactory, makeGround, shadow } from './art';
 import { save, upLevel } from './save';
 import { audio } from './audio';
@@ -50,6 +50,7 @@ export function renderLevel(c: C, L: Level, t: number, actions: { pause: () => v
       const by = -60 - Math.abs(Math.sin(t * 5)) * 14; c.fillStyle = '#ffe27a'; c.strokeStyle = '#7a4a10'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, by + 26); c.lineTo(-16, by); c.lineTo(-6, by); c.lineTo(-6, by - 20); c.lineTo(6, by - 20); c.lineTo(6, by); c.lineTo(16, by); c.closePath(); c.fill(); c.stroke(); c.restore(); } }
   if (L.state !== 'play') result(c, L, actions);
 }
+const fk = (n: number) => n >= 10000 ? Math.round(n / 1000) + 'k' : String(n);
 function drawAnimal(c: C, a: Animal) {
   const o = { dir: a.dir, t: a.t, walk: a.st === 'walk', eat: a.st === 'eat', seed: a.seed };
   const sc = a.kind === 'hen' ? 1.3 : a.kind === 'cow' ? 1.1 : 1.2;
@@ -78,7 +79,7 @@ function hud(c: C, L: Level, t: number, A: { pause: () => void }) {
   let gx = cx + cw + 16; const g = L.def.goals;
   if (L.def.endless) { c.fillStyle = 'rgba(0,0,0,.3)'; rr(c, gx, 21, 190, 44, 12); c.fill(); coin(c, gx + 20, 43, 11); text(c, `Ganado: ${L.earned}`, gx + 38, 50, 18, '#fff', 'left', 'rgba(0,0,0,.6)'); gx += 200; }
   if (g.coins !== undefined) { const cw2 = compact ? 76 : 108; c.fillStyle = L.coins >= g.coins ? 'rgba(90,200,90,.45)' : 'rgba(0,0,0,.3)'; rr(c, gx, 21, cw2, 44, 12); c.fill();
-    if (compact) { coin(c, gx + 38, 35, 8); text(c, `${Math.min(L.coins, g.coins)}/${g.coins}`, gx + 38, 59, 13, '#fff', 'center', 'rgba(0,0,0,.6)'); } else { coin(c, gx + 20, 43, 11); text(c, `${Math.min(L.coins, g.coins)}/${g.coins}`, gx + 36, 50, 17, '#fff', 'left', 'rgba(0,0,0,.6)'); } gx += cw2 + 6; }
+    if (compact) { coin(c, gx + 38, 35, 8); text(c, `${fk(Math.min(L.coins, g.coins))}/${fk(g.coins)}`, gx + 38, 59, 13, '#fff', 'center', 'rgba(0,0,0,.6)'); } else { coin(c, gx + 20, 43, 11); text(c, `${Math.min(L.coins, g.coins)}/${g.coins}`, gx + 36, 50, 17, '#fff', 'left', 'rgba(0,0,0,.6)'); } gx += cw2 + 6; }
   for (const k of Object.keys(g.items || {}) as Prod[]) { chip(c, k, L.sold[k], g.items![k]!, gx, 21, compact); gx += compact ? 62 : 98; }
   const tx = W - 170; wood(c, tx - 100, 18, 100, 50, 14); text(c, fmtTime(L.t), tx - 50, 52, 26, '#fff', 'center');
   if (!L.def.endless) { const m = L.def.medals; const nm = L.t <= m[0] ? 3 : L.t <= m[1] ? 2 : 1; const need = m[3 - nm]; c.fillStyle = ['#ffe27a', '#e8eef2', '#e0a070'][3 - nm]; text(c, `≤ ${fmtTime(need)}`, tx - 50, 80, 13, c.fillStyle as string, 'center', null); }
@@ -128,6 +129,5 @@ export function pauseMenu(c: C, L: Level, A: { resume: () => void; retry: () => 
   button(c, `Sonido: ${save.sound ? 'Sí' : 'No'}`, 490, 445, 145, 50, () => audio.toggleSound(), { color: 'wood', size: 18 }); button(c, `Música: ${save.music ? 'Sí' : 'No'}`, 645, 445, 145, 50, () => audio.toggleMusic(), { color: 'wood', size: 18 });
   void L;
 }
-const PLURAL: Record<Prod, string> = { egg: 'huevos', milk: 'botellas de leche', wool: 'ovillos de lana', cake: 'pasteles', cheese: 'quesos', cloth: 'rollos de tela', truffle: 'trufas', honey: 'frascos de miel' };
 export function goalLines(d: LevelDef) { const o: string[] = []; if (d.goals.coins !== undefined) o.push(`Reunir ${d.goals.coins} monedas`); for (const k of Object.keys(d.goals.items || {}) as Prod[]) o.push(`Vender ${d.goals.items![k]} ${PLURAL[k]}`); return o; }
 void rr; void H;
