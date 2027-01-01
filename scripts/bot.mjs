@@ -6,13 +6,14 @@ await p.goto('http://localhost:4173/'); await p.evaluate(() => localStorage.clea
 const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null;
 const out = [];
 for (let id = 1; id <= 20; id++) {
+  if (only && !only.includes(id)) continue;
   const r = await p.evaluate((id) => {
     __start(id); const L = __app.level; L.hintT = 0; const def = L.def;
     const FACT = { bakery: [1168, 235], dairy: [1168, 375], loom: [1168, 515] };
-    const COST = { hen: 100, cow: 250, sheep: 400, pig: 600 }, CAP = { hen: 7, cow: 5, sheep: 5, pig: 3 };
-    const VAL = { hen: 10 / 13, cow: 30 / 20, sheep: 50 / 24, pig: 90 / 28 };
-    const PRICE = { egg: 10, milk: 30, wool: 50, cake: 35, cheese: 85, cloth: 140, truffle: 90, honey: 45 };
-    const SIZE = { egg: 1, milk: 2, wool: 3, cake: 2, cheese: 3, cloth: 4, truffle: 3, honey: 2 };
+    const COST = { hen: 100, cow: 250, sheep: 400, pig: 600, goat: 500 }, CAP = { hen: 7, cow: 5, sheep: 5, pig: 3, goat: 3 };
+    const VAL = { hen: 10 / 13, cow: 30 / 20, sheep: 50 / 24, pig: 90 / 28, goat: 65 / 22 };
+    const PRICE = { egg: 10, milk: 30, wool: 50, cake: 35, cheese: 85, cloth: 140, truffle: 90, honey: 45, gmilk: 65 };
+    const SIZE = { egg: 1, milk: 2, wool: 3, cake: 2, cheese: 3, cloth: 4, truffle: 3, honey: 2, gmilk: 2 };
     const UPS = [['well', 1], ['truck', 1], ['warehouse', 1], ['well', 2], ['truck', 2], ['warehouse', 2]];
     let bt = 0, lost0 = 0;
     const upl = k => (JSON.parse(localStorage.getItem('granjita.save.v1') || '{}').up || {})[k] || 0;
@@ -20,7 +21,7 @@ for (let id = 1; id <= 20; id++) {
       for (const it of [...L.items]) if (it.fly === 0 && it.age > 0.4) L.tap(it.x, it.y - 6);
       for (const c of [...L.crates]) L.tap(c.x, c.y - 20);
       for (const c of [...L.cages]) L.tap(c.x, c.y - 40);
-      for (const q of [...L.preds]) if (!q.leaving && q.t > 2.2) L.tap(q.x, q.y - 30);
+      for (const q of [...L.preds]) if (!q.leaving && q.t > 1.5) L.tap(q.x, q.y - 30);
       const need = L.animals.length * 1.3 + 1, free = L.tufts.filter(g => !g.claimed).length;
       if (!L.refilling && L.water < 1) L.tap(640, 175);
       else if (!L.refilling && L.water >= 1 && free < need && L.animals.length) { const a = L.animals[Math.floor(Math.random() * L.animals.length)]; L.tap(a.x + 15, a.y + 12); }

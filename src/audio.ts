@@ -34,6 +34,7 @@ const SFX: Record<string, () => void> = {
   cluck: () => { tone(900, 700, 0.06, 'square', 0.04); tone(1000, 760, 0.06, 'square', 0.04, 0.09); tone(850, 640, 0.08, 'square', 0.04, 0.18); },
   hen: () => SFX.cluck(), cow: () => { tone(150, 110, 0.6, 'sawtooth', 0.07); tone(160, 100, 0.5, 'triangle', 0.06, 0.05); },
   sheep: () => { tone(420, 380, 0.5, 'sawtooth', 0.05); tone(440, 360, 0.45, 'square', 0.025, 0.02); },
+  goat: () => { tone(420, 300, 0.22, 'sawtooth', 0.06); tone(400, 330, 0.18, 'sawtooth', 0.05, 0.22); },
   pig: () => { tone(260, 180, 0.12, 'sawtooth', 0.07); tone(240, 160, 0.14, 'sawtooth', 0.06, 0.14); },
   buzz: () => { tone(220, 230, 0.4, 'sawtooth', 0.025); noise(0.35, 0.02, 3000); },
   ach: () => { tone(784, 784, 0.12, 'triangle', 0.2); tone(1175, 1175, 0.3, 'triangle', 0.2, 0.12); },

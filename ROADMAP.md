@@ -17,6 +17,12 @@ Juego de gestión de granja en tiempo real, jugable como PWA en iPad (A16), iPho
 | 7 Contenido a escala | 20 niveles / 4 episodios. Pendiente: balance con pruebas reales y localización ES/EN |
 | 8 Pulido | Revisión visual completa hecha. Pendiente: QA en dispositivos reales |
 
+### Funciones añadidas inspiradas en entregas posteriores del género
+- **Cabra** + leche de cabra (producto de alto valor) en niveles 17 y 19 y Modo infinito.
+- **Potenciadores** de un solo uso con enfriamiento (Cosecha, Aguacero, Jaula), desde el nivel 6.
+- **Zorro ladrón**: depredador rápido que roba productos del suelo en vez de atacar animales (niveles 7, 9, 10, 12 y Modo infinito).
+- Panel de almacén compacto cuando hay más de 6 productos.
+
 ## 1. Investigación: cómo funciona el género (saga Farm Frenzy, Melesta/Alawar, 2007+)
 
 Fuentes: [Wikipedia](https://en.wikipedia.org/wiki/Farm_Frenzy), [Steam](https://store.steampowered.com/app/38120/), [Big Fish](https://bigfishgames.com/us/en/games/2241/farm-frenzy), [MobyGames](https://www.mobygames.com/game/44820?s=platform), [PocketGamer](https://www.pocketgamer.com/articles/037306/r/).

@@ -1,5 +1,5 @@
 import { rand, clamp } from './util';
-import { PLURAL, LEVELS, ANIMALS, FACTORIES, PRODUCTS, POS, PRED, PET_COST, UPG, WELL_REFILL, TRUCK_TIME, FAC_TIME, LevelDef, Prod, AnimalKind, FacKind, PredKind, UpKey } from './data';
+import { PLURAL, PUPS, PU, LEVELS, ANIMALS, FACTORIES, PRODUCTS, POS, PRED, PET_COST, UPG, WELL_REFILL, TRUCK_TIME, FAC_TIME, LevelDef, Prod, AnimalKind, FacKind, PredKind, UpKey } from './data';
 import { save, persist, upLevel } from './save';
 import { audio } from './audio';
 import { checkAch } from './ach';
@@ -31,8 +31,18 @@ export class Level {
   def: LevelDef; t = 0; coins: number; state: 'play' | 'win' | 'lose' = 'play'; paused = false; medal = 0; loseReason = '';
   animals: Animal[] = []; tufts: Tuft[] = []; items: Item[] = []; preds: Pred[] = []; cages: Cage[] = []; pets: Pet[] = [];
   parts: Particle[] = []; floats: Floater[] = [];
-  stock: Record<Prod, number> = { egg: 0, milk: 0, wool: 0, cake: 0, cheese: 0, cloth: 0, truffle: 0, honey: 0 };
-  sold: Record<Prod, number> = { egg: 0, milk: 0, wool: 0, cake: 0, cheese: 0, cloth: 0, truffle: 0, honey: 0 };
+  stock: Record<Prod, number> = { egg: 0, milk: 0, wool: 0, cake: 0, cheese: 0, cloth: 0, truffle: 0, honey: 0, gmilk: 0 };
+  sold: Record<Prod, number> = { egg: 0, milk: 0, wool: 0, cake: 0, cheese: 0, cloth: 0, truffle: 0, honey: 0, gmilk: 0 };
+  pu: Record<PU, number> = { harvest: 0, rain: 0, cage: 0 };
+  usePU(k: PU) {
+    const d = PUPS[k]; if (this.pu[k] > 0 || this.state !== 'play') return;
+    if (this.coins < d.cost) { audio.play('error'); this.float(120, 130, 'Faltan monedas', '#ffb0a0'); return; }
+    if (k === 'cage' && !this.preds.length) { audio.play('error'); this.float(120, 130, 'No hay depredadores', '#ffd9a0'); return; }
+    this.coins -= d.cost; this.pu[k] = d.cd; audio.play('pop');
+    if (k === 'harvest') { for (const it of [...this.items]) if (it.fly === 0) this.collect(it); this.say('¡Cosecha rápida!'); }
+    if (k === 'rain') { this.rain = 20; this.say('¡Aguacero! Agua ilimitada un rato'); audio.play('water'); }
+    if (k === 'cage') { for (const p of [...this.preds]) { p.hits = 99; this.hitPred(p); } }
+  }
   speed = 1; hiveT = 10; evT = 45; crates: { id: number; x: number; y: number; age: number }[] = []; rain = 0; boost: { kind: Prod; t: number } | null = null; banner = { s: '', t: 0 };
   water: number; wellCap: number; refilling = false; refillT = 0; wiggle = 0;
   stockCap: number; truckCap: number; truckTime: number;
@@ -46,7 +56,7 @@ export class Level {
     this.wellCap = UPG.well.levels[upLevel('well')]; this.water = this.wellCap;
     this.stockCap = UPG.warehouse.levels[upLevel('warehouse')]; this.truckCap = UPG.truck.levels[upLevel('truck')]; this.truckTime = TRUCK_TIME[upLevel('truck')];
     for (const f of def.factories) this.fac[f] = { kind: f, queue: 0, prog: 0 };
-    for (const k of ['hen', 'cow', 'sheep', 'pig'] as AnimalKind[]) for (let i = 0; i < (def.start[k] || 0); i++) this.addAnimal(k, true);
+    for (const k of ['hen', 'cow', 'sheep', 'pig', 'goat'] as AnimalKind[]) for (let i = 0; i < (def.start[k] || 0); i++) this.addAnimal(k, true);
     this.predT = def.predStart;
   }
   lastVoice = -9; newSticker = false; tutFed = false;
@@ -185,7 +195,7 @@ export class Level {
     if (this.rain > 0) { this.rain -= dt; this.water = this.wellCap; this.refilling = false; }
     if (this.boost) { this.boost.t -= dt; if (this.boost.t <= 0) { this.boost = null; } }
     for (const cr of this.crates) cr.age += dt; this.crates = this.crates.filter(q => q.age < 14);
-    this.banner.t = Math.max(0, this.banner.t - dt);
+    this.banner.t = Math.max(0, this.banner.t - dt); for (const k of Object.keys(this.pu) as PU[]) this.pu[k] = Math.max(0, this.pu[k] - dt);
     this.updTruck(dt); this.updPreds(dt); this.updPets(dt);
     if (this.def.theme > 0 && this.def.theme < 3 && Math.random() < dt * 14) this.parts.push({ x: rand(0, 1280), y: 90, vx: rand(-20, 20), vy: rand(30, 60), life: 0, max: 7, color: this.def.theme === 2 ? '#ffffff' : ['#d9622a', '#e8a22f'][Math.floor(Math.random() * 2)], size: this.def.theme === 2 ? 2.6 : 3.4, g: 0 });
     this.checkEnd();
@@ -220,6 +230,11 @@ export class Level {
     for (const p of [...this.preds]) { p.t += dt; if (p.stun > 0) { p.stun -= dt; continue; }
       if (!this.animals.length) p.leaving = true;
       if (p.leaving) { const tx = p.x < 640 ? -120 : 1400; p.x += Math.sign(tx - p.x) * PRED[p.kind].speed * 1.4 * dt; p.dir = Math.sign(tx - p.x) || 1; if (p.x < -100 || p.x > 1380) this.preds = this.preds.filter(q => q !== p); continue; }
+      if (p.kind === 'fox') {
+        const its = this.items.filter(i => i.fly === 0); let b: Item | null = null, bd = 1e9; for (const i of its) { const d = Math.hypot(i.x - p.x, i.y - p.y); if (d < bd) { bd = d; b = i; } }
+        if (!b) { if (p.t > 25) p.leaving = true; p.x += p.dir * 30 * dt; if (p.x < 60 || p.x > 1220) p.dir *= -1; continue; }
+        if (bd < 30) { this.items = this.items.filter(i => i !== b); this.float(p.x, p.y - 90, '¡Robó un ' + PRODUCTS[b.kind].name.toLowerCase() + '!', '#ffb0a0'); audio.play('error'); p.leaving = true; }
+        else { p.x += (b.x - p.x) / bd * PRED.fox.speed * dt; p.y += (b.y - p.y) / bd * PRED.fox.speed * dt; p.dir = b.x >= p.x ? 1 : -1; } continue; }
       if (!p.target || !this.animals.includes(p.target)) { let b: Animal | null = null, bd = 1e9; for (const a of this.animals) { const d = Math.hypot(a.x - p.x, a.y - p.y); if (d < bd) { bd = d; b = a; } } p.target = b; }
       const a = p.target; if (!a) continue; const dx = a.x - p.x, dy = a.y - p.y, d = Math.hypot(dx, dy);
       if (d < 34) { this.kill(a); p.target = null; } else { p.x += dx / d * PRED[p.kind].speed * dt; p.y += dy / d * PRED[p.kind].speed * dt; p.dir = dx >= 0 ? 1 : -1; } }
