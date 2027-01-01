@@ -14,7 +14,7 @@ Juego de gestión de granja en tiempo real, jugable como PWA en iPad (A16), iPho
 | 4 Meta-juego | Hecho (mapa ancho deslizable, mejoras, logros, álbum de stickers, bono diario, Modo infinito, exportar/importar) |
 | 5 Arte, UI y audio | Hecho en estilo propio vectorial (música por estación y voces de animales) |
 | 6 PWA multiplataforma | Hecho salvo pantallas de arranque (splash) de iOS y pruebas en dispositivos reales |
-| 7 Contenido a escala | 20 niveles / 4 episodios. Pendiente: balance con pruebas reales y localización ES/EN |
+| 7 Contenido a escala | 25 niveles / 5 episodios, ES/EN. Pendiente: balance con jugadores reales |
 | 8 Pulido | Revisión visual completa hecha. Pendiente: QA en dispositivos reales |
 
 ### Funciones añadidas inspiradas en entregas posteriores del género

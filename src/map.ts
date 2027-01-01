@@ -6,7 +6,7 @@ import { wood, medal, icoBtn, button, hits } from './ui';
 import { tr } from './i18n';
 import { STICKERS, drawSticker, stickerCount } from './stickers';
 
-export const REG = 1025, WORLD = REG * 4, N = LEVELS.length;
+export const REG = 1025, WORLD = REG * 5, N = LEVELS.length;
 export const cam = { x: 0, v: 0, tgt: null as number | null, drag: false, sx: 0, cx: 0, moved: 0, lastX: 0, lastT: 0 };
 export const nodePos = (i: number) => { const e = Math.floor(i / 5), k = i % 5; return { x: e * REG + 135 + k * 188, y: 400 + Math.sin(i * 0.75) * 88 + Math.cos(i * 1.7) * 34 }; };
 export function centerOn(id: number) { cam.x = clamp(nodePos(Math.min(id, N) - 1).x - W / 2, 0, WORLD - W); cam.v = 0; cam.tgt = null; }
@@ -29,11 +29,11 @@ function road(c: C, ox: number) {
 function buildRegion(e: number) {
   const cv = document.createElement('canvas'); cv.width = REG * S; cv.height = H * S; const c = cv.getContext('2d')!; c.scale(S, S);
   const g = grounds[e] || (grounds[e] = makeMapGround(e)); c.drawImage(g, e % 2 ? 510 : 0, 0, REG * 2, H * 2, 0, 0, REG, H);
-  if (e < 3) { const n = grounds[e + 1] || (grounds[e + 1] = makeMapGround(e + 1)); for (let i = 0; i < 24; i++) { c.globalAlpha = (i + 1) / 24; c.drawImage(n, (i * 4 + 0) * 2, 0, 8, H * 2, REG - 96 + i * 4, 0, 4.2, H); } c.globalAlpha = 1; }
+  if (e < 4) { const n = grounds[e + 1] || (grounds[e + 1] = makeMapGround(e + 1)); for (let i = 0; i < 24; i++) { c.globalAlpha = (i + 1) / 24; c.drawImage(n, (i * 4 + 0) * 2, 0, 8, H * 2, REG - 96 + i * 4, 0, 4.2, H); } c.globalAlpha = 1; }
   c.save(); c.beginPath(); c.rect(0, 0, REG, H); c.clip(); road(c, e * REG); c.restore();
   const r = mulberry(77 + e * 19);
-  const back: PropKind[][] = [['windmill', 'house', 'tree', 'haystack'], ['house', 'haystack', 'tree', 'pumpkin'], ['cabin', 'tree', 'snowman', 'tree'], ['lighthouse', 'house', 'tree', 'boat']];
-  const front: PropKind[][] = [['tree', 'haystack', 'tree', 'sign'], ['pumpkin', 'tree', 'haystack', 'tree'], ['snowman', 'tree', 'cabin', 'tree'], ['umbrella', 'tree', 'boat', 'tree']];
+  const back: PropKind[][] = [['windmill', 'house', 'tree', 'haystack'], ['house', 'haystack', 'tree', 'pumpkin'], ['cabin', 'tree', 'snowman', 'tree'], ['lighthouse', 'house', 'tree', 'boat'], ['mesa', 'cactus', 'mesa', 'cabin']];
+  const front: PropKind[][] = [['tree', 'haystack', 'tree', 'sign'], ['pumpkin', 'tree', 'haystack', 'tree'], ['snowman', 'tree', 'cabin', 'tree'], ['umbrella', 'tree', 'boat', 'tree'], ['cactus', 'haystack', 'cactus', 'sign']];
   const items: [PropKind, number, number, number][] = [];
   for (let k = 0; k < 6; k++) items.push([back[e][k % 4], 340 + k * 125 + r() * 30, 205 + r() * 30, 0.7 + r() * 0.15]);
   for (let k = 0; k < 8; k++) items.push([front[e][k % 4], 60 + k * 125 + r() * 50, 610 + r() * 70, 0.9 + r() * 0.25]);
@@ -52,7 +52,7 @@ export function drawMap(c: C, t: number, dt: number, act: { back: () => void; ac
   // inercia / destino suave
   if (!cam.drag) { if (cam.tgt !== null) { cam.x += (cam.tgt - cam.x) * Math.min(1, dt * 7); if (Math.abs(cam.tgt - cam.x) < 1) cam.tgt = null; } else { cam.x += cam.v * dt; cam.v *= Math.pow(0.04, dt); if (Math.abs(cam.v) < 5) cam.v = 0; } }
   clampCam(); const cx = cam.x;
-  for (let e = 0; e < 4; e++) { const x0 = e * REG - cx; if (x0 > W || x0 + REG < 0) continue; c.drawImage(ep(e), x0, 0, REG, H); }
+  for (let e = 0; e < 5; e++) { const x0 = e * REG - cx; if (x0 > W || x0 + REG < 0) continue; c.drawImage(ep(e), x0, 0, REG, H); }
   // sombras de nubes y nubes
   for (let i = 0; i < 9; i++) { const wx = ((i * 520 + t * 14) % (WORLD + 400)) - 200, sxp = wx - cx * 0.85; if (sxp < -200 || sxp > W + 200) continue; const yy = 180 + (i * 97) % 420;
     c.fillStyle = 'rgba(20,50,20,.10)'; c.beginPath(); c.ellipse(sxp, yy + 80, 110, 26, 0, 0, TAU); c.fill(); if (i % 2 === 0) cloud(c, sxp, 100 + (i * 31) % 40, 0.9 + (i % 3) * 0.2, 0.9); }
@@ -82,9 +82,9 @@ export function drawMap(c: C, t: number, dt: number, act: { back: () => void; ac
   let stars = 0; for (const k of Object.keys(save.medals)) stars += save.medals[+k]; wood(c, 96, 16, 150, 44, 12); c.fillStyle = '#ffd23f'; c.beginPath(); for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rad = q % 2 ? 6 : 13; c.lineTo(124 + Math.cos(a) * rad, 38 + Math.sin(a) * rad); } c.closePath(); c.fill(); text(c, `${stars}/${N * 3}`, 146, 47, 24, '#fff', 'left');
   wood(c, 262, 16, 130, 44, 12); drawSticker(c, STICKERS[0], 288, 38, 14, 3); text(c, `${stickerCount()}/${STICKERS.length}`, 312, 47, 22, '#fff', 'left');
   // navegación inferior
-  const centerEp = Math.min(3, Math.floor((cx + W / 2) / REG));
+  const centerEp = Math.min(4, Math.floor((cx + W / 2) / REG));
   wood(c, 190, 642, 900, 68, 16);
-  for (let e = 0; e < 4; e++) { const bx = 262 + e * 190 - 0, on = e === centerEp; button(c, EPISODES[e], bx, 650, 176, 46, () => { cam.tgt = clamp(e * REG, 0, WORLD - W); cam.v = 0; }, { color: on ? 'gold' : 'wood', size: 16 }); }
+  for (let e = 0; e < 5; e++) { const bx = 262 + e * 152, on = e === centerEp; button(c, EPISODES[e], bx, 650, 146, 46, () => { cam.tgt = clamp(e * REG, 0, WORLD - W); cam.v = 0; }, { color: on ? 'gold' : 'wood', size: 14 }); }
   icoBtn(c, 226, 674, 24, () => { cam.tgt = clamp(cx - 640, 0, WORLD - W); }, g => { g.strokeStyle = '#6a3a10'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(5, -10); g.lineTo(-6, 0); g.lineTo(5, 10); g.stroke(); });
   icoBtn(c, 1052, 674, 24, () => { cam.tgt = clamp(cx + 640, 0, WORLD - W); }, g => { g.strokeStyle = '#6a3a10'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(-5, -10); g.lineTo(6, 0); g.lineTo(-5, 10); g.stroke(); });
   const unl = save.unlocked >= 6; button(c, unl ? '∞ Infinito' : '∞ Nivel 6', 20, 648, 150, 56, act.endless, { color: unl ? 'gold' : 'wood', size: 18, sub: unl ? `Récord ${save.stats.bestEndless || 0}` : undefined });

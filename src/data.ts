@@ -49,7 +49,7 @@ const L = (id: number, name: string, theme: number, startCoins: number, start: L
   factories: FacKind[], preds: PredKind[], pets: ('dog' | 'cat')[], goals: LevelDef['goals'], medals: [number, number, number], hint?: string): LevelDef =>
   ({ id, episode: theme, name, theme, startCoins, start, animals, factories, preds, predStart: 50, predEvery: 55, pets, goals, medals, hint });
 export const PLURAL: Record<Prod, string> = { egg: 'huevos', milk: 'botellas de leche', wool: 'ovillos de lana', cake: 'pasteles', cheese: 'quesos', cloth: 'rollos de tela', truffle: 'trufas', honey: 'frascos de miel', gmilk: 'botellas de leche de cabra' };
-export const EPISODES = ['Prado Verde', 'Colinas Doradas', 'Valle Nevado', 'Costa Soleada'];
+export const EPISODES = ['Prado Verde', 'Colinas Doradas', 'Valle Nevado', 'Costa Soleada', 'Cañón Rojo'];
 export const LEVELS: LevelDef[] = [
   L(1, 'Primeros huevos', 0, 100, { hen: 2 }, ['hen'], [], [], [], { items: { egg: 20 } }, [140, 190, 290], 'Toca el campo para plantar pasto. Toca los huevos para guardarlos y el almacén para vender.'),
   L(2, 'Más gallinas', 0, 150, { hen: 2 }, ['hen'], [], [], [], { coins: 500 }, [230, 320, 480], 'Compra más gallinas arriba. Toca el pozo cuando se quede sin agua.'),
@@ -71,11 +71,17 @@ export const LEVELS: LevelDef[] = [
   L(18, 'Mercado del puerto', 3, 800, { hen: 5, cow: 3, sheep: 3, pig: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { items: { cheese: 35, cloth: 28, honey: 18 } }, [390, 560, 820]),
   L(19, 'Tormenta tropical', 3, 800, { hen: 5, cow: 4, sheep: 3, pig: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 19000, items: { truffle: 14 } }, [490, 690, 1020]),
   L(20, 'Rey de la granja', 3, 900, { hen: 5, cow: 4, sheep: 4, pig: 3 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear'], ['dog', 'cat'], { coins: 24000, items: { cake: 40, cheese: 35, cloth: 28, truffle: 14, honey: 20 } }, [490, 700, 1040]),
+  L(21, 'Oasis', 4, 1000, { hen: 5, cow: 4, sheep: 3, goat: 1 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'fox'], ['dog', 'cat'], { items: { gmilk: 16, cheese: 30 } }, [380, 540, 800]),
+  L(22, 'Tormenta de arena', 4, 1000, { hen: 5, cow: 4, sheep: 4, goat: 1 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear', 'fox'], ['dog', 'cat'], { coins: 26000 }, [510, 730, 1080]),
+  L(23, 'Mina dorada', 4, 1100, { hen: 5, cow: 4, sheep: 4, goat: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear', 'fox'], ['dog', 'cat'], { items: { cake: 45, cheese: 40, cloth: 32, truffle: 16 } }, [480, 680, 1010]),
+  L(24, 'Caravana', 4, 1200, { hen: 5, cow: 4, sheep: 4, goat: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear', 'fox'], ['dog', 'cat'], { coins: 30000, items: { gmilk: 20, honey: 20 } }, [580, 830, 1230]),
+  L(25, 'Reina del cañón', 4, 1300, { hen: 5, cow: 4, sheep: 4, goat: 2 }, ['hen', 'cow', 'sheep'], ['bakery', 'dairy', 'loom'], ['wolf', 'bear', 'fox'], ['dog', 'cat'], { coins: 36000, items: { cake: 50, cheese: 45, cloth: 36, truffle: 18, gmilk: 24, honey: 24 } }, [680, 960, 1430]),
 ];
 
 LEVELS.forEach(l => { if (l.id >= 7) l.hive = true; if (l.id >= 12) { l.animals = [...l.animals, 'pig']; l.start = { ...l.start, pig: 1 }; } });
 LEVELS[8].goals.items!.honey = 8; LEVELS[12].goals.items!.truffle = 9; LEVELS[14].goals.items!.honey = 12;
-for (const i of [16, 18]) { LEVELS[i].animals = [...LEVELS[i].animals, 'goat']; LEVELS[i].start = { ...LEVELS[i].start, goat: 1 }; }
+for (const i of [16, 18, 20, 21, 22, 23, 24]) { LEVELS[i].animals = [...LEVELS[i].animals, 'goat']; LEVELS[i].start = { ...LEVELS[i].start, goat: LEVELS[i].start.goat || 1 }; }
+LEVELS[20].hint = 'Nuevo episodio: el desierto. ¡Todo lo aprendido cuenta!'; LEVELS[23].goals.items!.honey = 16;
 LEVELS[18].goals.items!.gmilk = 12; LEVELS[16].hint = 'Nueva: la cabra da leche de cabra, muy cotizada.';
 LEVELS[5].hint = 'Nuevo: potenciadores a la izquierda (cosecha, aguacero, jaula).'; for (const i of [6, 8, 9, 11]) LEVELS[i].preds = [...LEVELS[i].preds, 'fox'];
 LEVELS[6].hint = 'Cuidado: el zorro roba productos del suelo. ¡Tócalo antes!'; LEVELS[4].predStart = 22; LEVELS[11].hint = 'Nuevo: el cerdo produce trufas. La colmena produce miel sola.'; LEVELS[6].hint = 'Nuevo: la colmena produce miel sola. ¡Recógela!';
@@ -97,5 +103,5 @@ export const ACHS: Ach[] = [
   { id: 'a11', name: 'Triple oro', desc: 'Consigue 3 medallas de oro.', test: (_s, g) => g >= 3 },
   { id: 'a12', name: 'Racha ganadora', desc: 'Completa 10 niveles.', test: (_s, _g, w) => w >= 10 },
   { id: 'a13', name: 'Superviviente', desc: '3.000 monedas en el Modo infinito.', test: s => (s.bestEndless || 0) >= 3000 },
-  { id: 'a7', name: 'Leyenda del valle', desc: 'Completa los 20 niveles.', test: (_s, _g, w) => w >= LEVELS.length },
+  { id: 'a7', name: 'Leyenda del valle', desc: 'Completa los 25 niveles.', test: (_s, _g, w) => w >= LEVELS.length },
 ];

@@ -5,7 +5,7 @@ const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('http://localhost:4173/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
 const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null;
 const out = [];
-for (let id = 1; id <= 20; id++) {
+for (let id = 1; id <= 25; id++) {
   if (only && !only.includes(id)) continue;
   const r = await p.evaluate((id) => {
     __start(id); const L = __app.level; L.hintT = 0; const def = L.def;

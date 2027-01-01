@@ -1,11 +1,11 @@
 import { C, TAU, mulberry, rr, text } from './util';
 import { LEVELS, Prod } from './data';
 import { save } from './save';
-import { drawHen, drawCow, drawSheep, drawPig, drawPred, drawDog, drawCat, drawProduct, drawTruck } from './art';
+import { drawGoat, tree, drawHen, drawCow, drawSheep, drawPig, drawPred, drawDog, drawCat, drawProduct, drawTruck } from './art';
 import { coin } from './ui';
 
 export interface Sticker { id: string; name: string; emb: string; level?: number; hint?: string; test?: (s: Record<string, number>) => boolean }
-const EMB = ['egg', 'hen', 'cow', 'cake', 'wolf', 'wool', 'cheese', 'cat', 'cloth', 'truck', 'bear', 'snow', 'truffle', 'coin', 'trophy', 'wave', 'barn', 'honey', 'storm', 'crown'];
+const EMB = ['egg', 'hen', 'cow', 'cake', 'wolf', 'wool', 'cheese', 'cat', 'cloth', 'truck', 'bear', 'snow', 'truffle', 'coin', 'trophy', 'wave', 'barn', 'honey', 'storm', 'crown', 'goat', 'fox', 'gmilk', 'cactus', 'star'];
 export const STICKERS: Sticker[] = [
   ...LEVELS.map((l, i) => ({ id: 'S' + l.id, name: l.name, emb: EMB[i], level: l.id })),
   { id: 'crate', name: 'Regalo del cielo', emb: 'crate', hint: 'Recoge un regalo que cae del cielo.', test: s => (s.crates || 0) >= 1 },
@@ -26,6 +26,10 @@ function emblem(c: C, e: string, x: number, y: number, r: number) {
     case 'hen': spr(drawHen, 40); break; case 'cow': spr(drawCow, 78); break; case 'sheep': spr(drawSheep, 54); break; case 'pig': spr(drawPig, 56); break;
     case 'wolf': c.translate(0, r * 0.5); c.scale(r / 70, r / 70); drawPred(c, 'wolf', 0, 0, A); break;
     case 'bear': c.translate(0, r * 0.5); c.scale(r / 86, r / 86); drawPred(c, 'bear', 0, 0, A); break;
+    case 'gmilk': drawProduct(c, 'gmilk', 0, 0, r / 14); break; case 'goat': spr(drawGoat, 60); break;
+    case 'fox': c.translate(0, r * 0.5); c.scale(r / 76, r / 76); drawPred(c, 'fox', 0, 0, A); break;
+    case 'cactus': c.translate(0, r * 0.5); tree(c, 0, 0, r / 70, 4, Math.random); break;
+    case 'star': c.fillStyle = '#ffd23f'; c.strokeStyle = '#a8690f'; c.lineWidth = 3; c.beginPath(); for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rad = q % 2 ? r * 0.28 : r * 0.62; c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); } c.closePath(); c.fill(); c.stroke(); break;
     case 'dog': spr(drawDog, 42); break; case 'cat': spr(drawCat, 36); break;
     case 'truck': c.translate(0, r * 0.45); c.scale(r / 100, r / 100); drawTruck(c, 0, 0, 1, 0, false, ['egg', 'milk']); break;
     case 'coin': coin(c, 0, 0, r * 0.55); break;

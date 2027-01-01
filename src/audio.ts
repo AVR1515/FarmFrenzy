@@ -41,7 +41,7 @@ const SFX: Record<string, () => void> = {
 };
 const CHORDS_MAJ = [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]];
 const CHORDS_MIN = [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -2, 2]];
-const ROOTS = [261.6, 293.7, 246.9, 329.6]; let theme = 0, step = 0;
+const ROOTS = [261.6, 293.7, 246.9, 329.6, 277.2]; let theme = 0, step = 0;
 const MEL = [0, 2, 4, 2, 5, 4, 2, 0];
 function note(f: number, dur: number, vol: number, type: OscillatorType = 'triangle') {
   if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;

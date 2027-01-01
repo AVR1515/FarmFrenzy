@@ -100,9 +100,9 @@ function albumScreen(c: C, t: number) {
   c.fillStyle = '#5a3a1c'; c.fillRect(0, 0, W, H); for (let i = 0; i < H; i += 12) { c.fillStyle = i % 24 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.03)'; c.fillRect(0, i, W, 6); }
   wood(c, -10, -10, W + 20, 84, 0); text(c, `Álbum de stickers ${stickerCount()}/${STICKERS.length}`, 640, 52, 36, '#fff6d0', 'center'); backBtn(c);
   paper(c, 50, 96, 1180, 586);
-  STICKERS.forEach((s, i) => { const col = i % 7, row = Math.floor(i / 7), cx = 150 + col * 163, cy = 175 + row * 142; const st = s; void st;
-    drawSticker(c, s, cx, cy, 44); text(c, s.level ? `${s.level}. ${s.name}` : s.name, cx, cy + 66, 14, '#5a3a1a', 'center', null, 700);
-    const sc = s.level ? (save.medals[s.level] || 0) : (save.ach['s_' + s.id] ? 1 : 0); if (!sc && !s.level && s.hint) text(c, tr(s.hint).length > 24 ? tr(s.hint).slice(0, 23) + '…' : s.hint, cx, cy + 82, 11, '#8a6a3a', 'center', null, 600); });
+  STICKERS.forEach((s, i) => { const col = i % 10, row = Math.floor(i / 10), cx = 112 + col * 117.5, cy = 168 + row * 170; const st = s; void st;
+    drawSticker(c, s, cx, cy, 40); text(c, s.level ? `${s.level}. ${s.name}` : s.name, cx, cy + 58, 11.5, '#5a3a1a', 'center', null);
+    const sc = s.level ? (save.medals[s.level] || 0) : (save.ach['s_' + s.id] ? 1 : 0); if (!sc && !s.level && s.hint) text(c, tr(s.hint).length > 24 ? tr(s.hint).slice(0, 23) + '…' : s.hint, cx, cy + 74, 11, '#8a6a3a', 'center', null); });
   void t;
 }
 function playScreen(c: C, t: number) {

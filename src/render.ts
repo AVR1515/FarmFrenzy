@@ -127,7 +127,7 @@ function panel(c: C, L: Level) {
   for (const k of kinds) { if (!hasP(k)) continue; shown++;
     c.fillStyle = shown % 2 ? 'rgba(160,110,50,.12)' : 'rgba(160,110,50,.04)'; rr(c, 340, y, 600, RH, 10); c.fill(); drawProduct(c, k, 372, y + RH / 2, sc);
     const ty = y + RH / 2 + 7;
-    text(c, PRODUCTS[k].name, 400, ty, fs, '#5a3a1a', 'left', null, 200); text(c, `x${L.stock[k]}`, 620, ty, fs, '#7a3f10', 'left', null); coin(c, 680, y + RH / 2, 10); text(c, `${L.price(k)}${L.boost && L.boost.kind === k ? ' ★' : ''}`, 696, ty - 1, fs - 2, L.boost && L.boost.kind === k ? '#c0390f' : '#8a5a1a', 'left', null);
+    text(c, PRODUCTS[k].name, 400, ty, fs, '#5a3a1a', 'left', null); text(c, `x${L.stock[k]}`, 620, ty, fs, '#7a3f10', 'left', null); coin(c, 680, y + RH / 2, 10); text(c, `${L.price(k)}${L.boost && L.boost.kind === k ? ' ★' : ''}`, 696, ty - 1, fs - 2, L.boost && L.boost.kind === k ? '#c0390f' : '#8a5a1a', 'left', null);
     const st = L.stage[k] || 0; button(c, st ? `Quitar (${st})` : 'Cargar todo', 770, y + 2, 160, RH - 4, () => L.stageToggle(k), { color: st ? 'red' : 'wood', size: rows > 6 ? 15 : 18, disabled: !st && L.stock[k] === 0 }); y += P; }
   if (L.truck.st !== 'idle') text(c, 'El camión está en camino...', 640, 560, 22, '#7a3f10', 'center', null);
   else button(c, 'Enviar camión', 400, 540, 260, 62, () => L.send(), { color: 'green', disabled: L.stagedUnits() === 0, size: 26 });
